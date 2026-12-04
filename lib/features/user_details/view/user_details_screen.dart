@@ -37,12 +37,9 @@ class UserDetailsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                    'Tell us who is reporting',
-                    style: theme.textTheme.headlineSmall,
-                  )
-                  .animate()
-                  .fadeIn(duration: 300.ms)
-                  .slideY(begin: 0.08, end: 0),
+                'Tell us who is reporting',
+                style: theme.textTheme.headlineSmall,
+              ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.08, end: 0),
               const SizedBox(height: AppSpacing.xxs),
               Text(
                     'Enter the user’s contact details so the team can follow up.',
