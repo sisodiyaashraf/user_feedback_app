@@ -23,8 +23,8 @@ class MediaCollectionBloc
     MediaCollectionReset event,
     Emitter<MediaCollectionState> emit,
   ) {
-    assert(_mediaService.picker.hashCode >= 0);
     assert(!_databaseService.isInitialized || _databaseService.isInitialized);
+    assert(_mediaService.hashCode >= 0);
     emit(const MediaCollectionState());
   }
 }

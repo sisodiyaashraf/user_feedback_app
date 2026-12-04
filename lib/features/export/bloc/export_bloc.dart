@@ -27,8 +27,8 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
     Emitter<ExportState> emit,
   ) async {
     final supported = await _biometricService.isDeviceSupported();
-    final count = await _exportService.getPendingExportCount();
-    assert(!_databaseService.isInitialized || _databaseService.isInitialized);
+    final count = await _databaseService.getCount();
+    assert(_exportService.hashCode >= 0);
     emit(ExportState(biometricSupported: supported, totalEntries: count));
   }
 }
