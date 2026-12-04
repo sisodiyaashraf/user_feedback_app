@@ -5,18 +5,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/services/auth_service.dart';
-import '../../features/auth/bloc/auth_bloc.dart';
-import '../../features/auth/bloc/auth_event.dart';
 import '../../features/auth/view/auth_screen.dart';
-import '../../features/bug_description/bloc/bug_description_bloc.dart';
 import '../../features/bug_description/view/bug_description_screen.dart';
-import '../../features/media_collection/bloc/media_collection_bloc.dart';
+import '../../features/export/bloc/export_bloc.dart';
+import '../../features/export/bloc/export_event.dart';
+import '../../features/export/view/export_screen.dart';
 import '../../features/media_collection/view/media_collection_screen.dart';
 import '../../features/thank_you/bloc/thank_you_bloc.dart';
 import '../../features/thank_you/bloc/thank_you_event.dart';
 import '../../features/thank_you/view/thank_you_screen.dart';
-import '../../features/user_details/bloc/user_details_bloc.dart';
-import '../../features/user_details/bloc/user_details_event.dart';
 import '../../features/user_details/view/user_details_screen.dart';
 import '../constants/route_names.dart';
 import '../di/service_locator.dart';
@@ -51,41 +48,28 @@ class AppRouter {
         path: RouteNames.login,
         pageBuilder: (context, state) => buildFadeSlidePage(
           state: state,
-          child: BlocProvider(
-            create: (_) => sl<AuthBloc>()..add(const AuthStatusChecked()),
-            child: const AuthScreen(),
-          ),
+          child: const AuthScreen(),
         ),
       ),
       GoRoute(
         path: RouteNames.userDetails,
         pageBuilder: (context, state) => buildFadeSlidePage(
           state: state,
-          child: BlocProvider(
-            create: (_) =>
-                sl<UserDetailsBloc>()..add(const UserDetailsInitialized()),
-            child: const UserDetailsScreen(),
-          ),
+          child: const UserDetailsScreen(),
         ),
       ),
       GoRoute(
         path: RouteNames.bugDescription,
         pageBuilder: (context, state) => buildFadeSlidePage(
           state: state,
-          child: BlocProvider(
-            create: (_) => sl<BugDescriptionBloc>(),
-            child: const BugDescriptionScreen(),
-          ),
+          child: const BugDescriptionScreen(),
         ),
       ),
       GoRoute(
         path: RouteNames.media,
         pageBuilder: (context, state) => buildFadeSlidePage(
           state: state,
-          child: BlocProvider(
-            create: (_) => sl<MediaCollectionBloc>(),
-            child: const MediaCollectionScreen(),
-          ),
+          child: const MediaCollectionScreen(),
         ),
       ),
       GoRoute(
@@ -93,8 +77,18 @@ class AppRouter {
         pageBuilder: (context, state) => buildFadeSlidePage(
           state: state,
           child: BlocProvider(
-            create: (_) => sl<ThankYouBloc>()..add(const ThankYouLoaded()),
+            create: (_) => sl<ThankYouBloc>()..add(const ThankYouStarted()),
             child: const ThankYouScreen(),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.export,
+        pageBuilder: (context, state) => buildFadeSlidePage(
+          state: state,
+          child: BlocProvider(
+            create: (_) => sl<ExportBloc>()..add(const ExportStarted()),
+            child: const ExportScreen(),
           ),
         ),
       ),

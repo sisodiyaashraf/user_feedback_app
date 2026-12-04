@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/di/service_locator.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/services/auth_service.dart';
+import 'features/auth/bloc/auth_bloc.dart';
+import 'features/auth/bloc/auth_event.dart';
+import 'features/feedback_form/bloc/feedback_form_bloc.dart';
+import 'features/feedback_form/bloc/feedback_form_event.dart';
 
 class UserFeedbackApp extends StatefulWidget {
   const UserFeedbackApp({super.key});
@@ -23,13 +28,24 @@ class _UserFeedbackAppState extends State<UserFeedbackApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'User Feedback',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      routerConfig: _appRouter.router,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>(
+          create: (_) => sl<AuthBloc>()..add(const AuthStarted()),
+        ),
+        BlocProvider<FeedbackFormBloc>(
+          create: (_) =>
+              sl<FeedbackFormBloc>()..add(const FeedbackFormStarted()),
+        ),
+      ],
+      child: MaterialApp.router(
+        title: 'User Feedback',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
+        routerConfig: _appRouter.router,
+      ),
     );
   }
 }

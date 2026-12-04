@@ -8,11 +8,9 @@ import '../../data/services/export_service.dart';
 import '../../data/services/media_service.dart';
 import '../../data/services/media_store_channel.dart';
 import '../../features/auth/bloc/auth_bloc.dart';
-import '../../features/bug_description/bloc/bug_description_bloc.dart';
 import '../../features/export/bloc/export_bloc.dart';
-import '../../features/media_collection/bloc/media_collection_bloc.dart';
+import '../../features/feedback_form/bloc/feedback_form_bloc.dart';
 import '../../features/thank_you/bloc/thank_you_bloc.dart';
-import '../../features/user_details/bloc/user_details_bloc.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -32,19 +30,15 @@ Future<void> setupServiceLocator() async {
     ..registerFactory<AuthBloc>(
       () => AuthBloc(authService: sl<AuthService>()),
     )
-    ..registerFactory<UserDetailsBloc>(
-      () => UserDetailsBloc(deviceService: sl<DeviceService>()),
-    )
-    ..registerFactory<BugDescriptionBloc>(BugDescriptionBloc.new)
-    ..registerFactory<MediaCollectionBloc>(
-      () => MediaCollectionBloc(
-        mediaService: sl<MediaService>(),
+    ..registerFactory<FeedbackFormBloc>(
+      () => FeedbackFormBloc(
+        deviceService: sl<DeviceService>(),
         databaseService: sl<DatabaseService>(),
+        authService: sl<AuthService>(),
+        mediaService: sl<MediaService>(),
       ),
     )
-    ..registerFactory<ThankYouBloc>(
-      () => ThankYouBloc(databaseService: sl<DatabaseService>()),
-    )
+    ..registerFactory<ThankYouBloc>(ThankYouBloc.new)
     ..registerFactory<ExportBloc>(
       () => ExportBloc(
         biometricService: sl<BiometricService>(),

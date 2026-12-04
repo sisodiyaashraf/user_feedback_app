@@ -7,6 +7,10 @@ sealed class ExportEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-final class ExportStatusRequested extends ExportEvent {
-  const ExportStatusRequested();
+final class ExportStarted extends ExportEvent {
+  const ExportStarted();
+}
+
+final class ExportRequested extends ExportEvent {
+  const ExportRequested();
 }

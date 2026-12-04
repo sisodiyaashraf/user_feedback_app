@@ -7,6 +7,14 @@ sealed class AuthEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-final class AuthStatusChecked extends AuthEvent {
-  const AuthStatusChecked();
+final class AuthStarted extends AuthEvent {
+  const AuthStarted();
+}
+
+final class GoogleSignInRequested extends AuthEvent {
+  const GoogleSignInRequested();
+}
+
+final class SignOutRequested extends AuthEvent {
+  const SignOutRequested();
 }

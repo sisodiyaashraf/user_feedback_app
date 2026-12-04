@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_spacing.dart';
+
+class AnimatedPrimaryButton extends StatefulWidget {
+  const AnimatedPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final IconData? icon;
+
+  @override
+  State<AnimatedPrimaryButton> createState() => _AnimatedPrimaryButtonState();
+}
+
+class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null && !widget.isLoading;
+
+    return GestureDetector(
+      onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+      onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: ElevatedButton(
+          onPressed: enabled ? widget.onPressed : null,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: widget.isLoading
+                ? const SizedBox(
+                    key: ValueKey('loading'),
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: Colors.white,
+                    ),
+                  )
+                : Row(
+                    key: ValueKey(widget.label),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(widget.label),
+                      if (widget.icon != null) ...[
+                        const SizedBox(width: AppSpacing.xs),
+                        Icon(widget.icon, size: 18),
+                      ],
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -14,21 +14,54 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
   }) : _biometricService = biometricService,
        _databaseService = databaseService,
        _exportService = exportService,
-       super(const ExportState()) {
-    on<ExportStatusRequested>(_onStatusRequested);
+       super(const ExportIdle()) {
+    on<ExportStarted>(_onStarted);
+    on<ExportRequested>(_onExportRequested);
   }
 
   final BiometricService _biometricService;
   final DatabaseService _databaseService;
   final ExportService _exportService;
 
-  Future<void> _onStatusRequested(
-    ExportStatusRequested event,
+  Future<void> _onStarted(
+    ExportStarted event,
     Emitter<ExportState> emit,
   ) async {
-    final supported = await _biometricService.isDeviceSupported();
-    final count = await _databaseService.getCount();
-    assert(_exportService.hashCode >= 0);
-    emit(ExportState(biometricSupported: supported, totalEntries: count));
+    try {
+      final count = await _databaseService.getCount();
+      emit(ExportIdle(entryCount: count));
+    } catch (_) {
+      emit(const ExportIdle());
+    }
+  }
+
+  Future<void> _onExportRequested(
+    ExportRequested event,
+    Emitter<ExportState> emit,
+  ) async {
+    emit(const ExportAuthenticating());
+
+    final authResult = await _biometricService.authenticate();
+    if (!authResult.isAuthenticated) {
+      emit(ExportFailure(
+        authResult.errorMessage ?? 'Biometric or device unlock is required.',
+      ));
+      return;
+    }
+
+    emit(const ExportInProgress());
+
+    try {
+      final entries = await _databaseService.getAllFeedback();
+      if (entries.isEmpty) {
+        emit(const ExportEmpty());
+        return;
+      }
+
+      final path = await _exportService.exportFeedbackToCsv(entries);
+      emit(ExportSuccess(path));
+    } catch (_) {
+      emit(const ExportFailure('Failed to export CSV to Downloads.'));
+    }
   }
 }

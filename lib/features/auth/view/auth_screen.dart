@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/responsive_body.dart';
 import '../bloc/auth_bloc.dart';
+import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
+import '../widgets/auth_logo_header.dart';
+import '../widgets/google_sign_in_button.dart';
 
 class AuthScreen extends StatelessWidget {
   const AuthScreen({super.key});
@@ -11,37 +18,49 @@ class AuthScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: AppSpacing.screenPadding,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppSpacing.maxContentWidth,
+      body: ResponsiveBody(
+        centerVertically: true,
+        child: BlocConsumer<AuthBloc, AuthState>(
+          listener: (context, state) {
+            if (state is Authenticated) {
+              context.go(RouteNames.userDetails);
+            } else if (state is AuthFailure) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(state.message)));
+            }
+          },
+          builder: (context, state) {
+            final isLoading = state is AuthLoading;
+            return Card(
+              child: Padding(
+                padding: AppSpacing.cardPadding,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AuthLogoHeader(),
+                    const SizedBox(height: AppSpacing.xl),
+                    GoogleSignInButton(
+                          isLoading: isLoading,
+                          onPressed: () => context
+                              .read<AuthBloc>()
+                              .add(const GoogleSignInRequested()),
+                        )
+                        .animate()
+                        .fadeIn(delay: 260.ms, duration: 360.ms)
+                        .slideY(begin: 0.15, end: 0),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Only the signed-in device owner can access and export reports.',
+                      style: Theme.of(context).textTheme.labelMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
-              child: BlocBuilder<AuthBloc, AuthState>(
-                builder: (context, state) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Owner Sign In',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        state is AuthAuthenticated
-                            ? 'Signed in as ${state.email}'
-                            : 'Sign in with Google to collect feedback.',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

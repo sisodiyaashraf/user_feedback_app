@@ -7,6 +7,19 @@ sealed class ThankYouEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-final class ThankYouLoaded extends ThankYouEvent {
-  const ThankYouLoaded();
+final class ThankYouStarted extends ThankYouEvent {
+  const ThankYouStarted();
+}
+
+final class ThankYouTicked extends ThankYouEvent {
+  const ThankYouTicked(this.secondsRemaining);
+
+  final int secondsRemaining;
+
+  @override
+  List<Object?> get props => [secondsRemaining];
+}
+
+final class ThankYouRedirectRequested extends ThankYouEvent {
+  const ThankYouRedirectRequested();
 }

@@ -46,7 +46,8 @@ class ExportService {
     final formattedTime = DateFormat('yyyyMMdd_HHmmss').format(now);
     final fileName = 'feedback_export_$formattedTime.csv';
     final csvContent = buildCsv(entries);
-    final bytes = Uint8List.fromList(utf8.encode(csvContent));
+    // Prepend UTF-8 BOM so Microsoft Excel and Google Sheets both decode UTF-8 cleanly.
+    final bytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(csvContent)]);
 
     final saved = await _mediaStore.saveToDownloads(
       fileName: fileName,

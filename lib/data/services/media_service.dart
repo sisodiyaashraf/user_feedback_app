@@ -16,44 +16,43 @@ class MediaService {
   final ImagePicker _picker;
   final MediaStoreChannel _mediaStore;
 
-  Future<MediaItem?> pickAndSaveImage({
+  Future<MediaItem?> pickImage({
     ImageSource source = ImageSource.gallery,
   }) async {
     final file = await _picker.pickImage(source: source, imageQuality: 85);
-    if (file == null) {
-      return null;
-    }
-    return _savePickedFile(file, MediaType.image);
+    if (file == null) return null;
+    return MediaItem(uri: file.path, type: MediaType.image);
   }
 
-  Future<MediaItem?> pickAndSaveVideo({
+  Future<MediaItem?> pickVideo({
     ImageSource source = ImageSource.gallery,
   }) async {
     final file = await _picker.pickVideo(source: source);
-    if (file == null) {
-      return null;
-    }
-    return _savePickedFile(file, MediaType.video);
+    if (file == null) return null;
+    return MediaItem(uri: file.path, type: MediaType.video);
   }
 
-  Future<MediaItem> _savePickedFile(XFile file, MediaType type) async {
-    final ext = p.extension(file.path).toLowerCase();
-    final fallbackExt = type == MediaType.image ? '.jpg' : '.mp4';
+  Future<MediaItem> saveToPublicDownloads(MediaItem item) async {
+    if (item.uri.startsWith('content://')) {
+      return item;
+    }
+    final ext = p.extension(item.uri).toLowerCase();
+    final fallbackExt = item.type == MediaType.image ? '.jpg' : '.mp4';
     final safeExt = ext.isNotEmpty ? ext : fallbackExt;
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final prefix = type == MediaType.image ? 'IMG' : 'VID';
+    final timestamp = DateTime.now().microsecondsSinceEpoch;
+    final prefix = item.type == MediaType.image ? 'IMG' : 'VID';
     final fileName = '${prefix}_$timestamp$safeExt';
 
     final saved = await _mediaStore.saveToDownloads(
       fileName: fileName,
-      mimeType: _resolveMimeType(safeExt, type),
-      sourcePath: file.path,
+      mimeType: _resolveMimeType(safeExt, item.type),
+      sourcePath: item.uri,
       subFolder: _mediaSubFolder,
     );
 
     final resolvedUri =
         saved.uri.isNotEmpty ? saved.uri : saved.displayPath;
-    return MediaItem(uri: resolvedUri, type: type);
+    return MediaItem(uri: resolvedUri, type: item.type);
   }
 
   String _resolveMimeType(String extension, MediaType type) {

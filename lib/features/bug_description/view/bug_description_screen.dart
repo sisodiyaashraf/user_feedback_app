@@ -1,27 +1,61 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../bloc/bug_description_bloc.dart';
-import '../bloc/bug_description_state.dart';
+import '../../../core/widgets/responsive_body.dart';
+import '../../../core/widgets/step_progress_bar.dart';
+import '../../feedback_form/bloc/feedback_form_bloc.dart';
+import '../../feedback_form/bloc/feedback_form_state.dart';
+import '../widgets/bug_description_form.dart';
 
 class BugDescriptionScreen extends StatelessWidget {
   const BugDescriptionScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Bug Description')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: AppSpacing.screenPadding,
-          child: BlocBuilder<BugDescriptionBloc, BugDescriptionState>(
-            builder: (context, state) {
-              return Text(
-                'Step 2 of 3 — Bug Description',
-                style: Theme.of(context).textTheme.bodyLarge,
-              );
-            },
+      appBar: AppBar(title: const Text('Describe Issue')),
+      body: BlocListener<FeedbackFormBloc, FeedbackFormState>(
+        listenWhen: (prev, curr) =>
+            prev.bugDescriptionValidTick != curr.bugDescriptionValidTick,
+        listener: (context, state) {
+          context.push(RouteNames.media);
+        },
+        child: ResponsiveBody(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const StepProgressBar(
+                currentStep: 2,
+                totalSteps: 3,
+                stepLabel: 'Bug Description',
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'What went wrong?',
+                style: theme.textTheme.headlineSmall,
+              ).animate().fadeIn(duration: 300.ms),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                'Provide a clear title and at least 10 characters explaining the issue.',
+                style: theme.textTheme.bodyMedium,
+              ).animate().fadeIn(delay: 80.ms, duration: 300.ms),
+              const SizedBox(height: AppSpacing.lg),
+              const Card(
+                child: Padding(
+                  padding: AppSpacing.cardPadding,
+                  child: BugDescriptionForm(),
+                ),
+              ).animate().fadeIn(delay: 140.ms, duration: 340.ms).slideY(
+                    begin: 0.06,
+                    end: 0,
+                  ),
+            ],
           ),
         ),
       ),
