@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/animated_primary_button.dart';
+import '../../../core/widgets/inline_error_banner.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/step_progress_bar.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
@@ -24,6 +26,7 @@ class MediaCollectionScreen extends StatelessWidget {
     return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
       listener: (context, state) {
         if (state.submissionStatus == FeedbackSubmissionStatus.success) {
+          HapticFeedback.mediumImpact();
           context.read<FeedbackFormBloc>().add(const FeedbackFormReset());
           context.go(RouteNames.thankYou);
         } else if (state.mediaPickError != null) {
@@ -69,6 +72,10 @@ class MediaCollectionScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (state.isPickingMedia) ...[
+                            const LinearProgressIndicator(),
+                            const SizedBox(height: AppSpacing.sm),
+                          ],
                           MediaPickerActions(
                             enabled: state.canAddMoreMedia &&
                                 !state.isPickingMedia &&
@@ -82,11 +89,9 @@ class MediaCollectionScreen extends StatelessWidget {
                           ),
                           if (isFailed && state.submissionError != null) ...[
                             const SizedBox(height: AppSpacing.md),
-                            Text(
-                              state.submissionError!,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.error,
-                              ),
+                            InlineErrorBanner(
+                              message: state.submissionError!,
+                              onRetry: () => bloc.add(const FeedbackSubmitted()),
                             ),
                           ],
                           const SizedBox(height: AppSpacing.lg),

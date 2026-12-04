@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_spacing.dart';
 
@@ -36,7 +37,12 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOut,
         child: ElevatedButton(
-          onPressed: enabled ? widget.onPressed : null,
+          onPressed: enabled
+              ? () {
+                  HapticFeedback.lightImpact();
+                  widget.onPressed?.call();
+                }
+              : null,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: widget.isLoading

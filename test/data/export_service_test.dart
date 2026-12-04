@@ -60,6 +60,8 @@ void main() {
       );
 
       final content = exportService.buildCsv([entry]);
+      expect(content, contains('\r\n'));
+
       final decoded = csv.decode(content);
 
       expect(decoded, hasLength(2));
@@ -99,14 +101,14 @@ void main() {
       expect(decoded[1][5], '');
     });
 
-    test('saves timestamped CSV into Downloads via MediaStore', () async {
+    test('saves UTF-8 BOM timestamped CSV into Downloads via MediaStore', () async {
       final entry = FeedbackEntry(
         ownerEmail: 'owner@example.com',
         userName: 'Carol',
         userEmail: 'carol@example.com',
         userContact: '9876543210',
         bugTitle: 'Login spinner',
-        description: 'Spinner never stops',
+        description: 'Spinner never stops — café test',
         deviceModel: 'OnePlus CPH2449 (Android 13)',
         createdAt: DateTime(2026, 12, 4, 20, 5, 10),
       );
@@ -116,10 +118,16 @@ void main() {
         timestamp: DateTime(2026, 12, 4, 20, 5, 10),
       );
 
+      final bytes = fakeChannel.capturedBytes!;
+      expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
       expect(fakeChannel.capturedFileName, 'feedback_export_20261204_200510.csv');
       expect(fakeChannel.capturedMimeType, 'text/csv');
       expect(fakeChannel.capturedSubFolder, '');
-      expect(utf8.decode(fakeChannel.capturedBytes!), contains('Login spinner'));
+
+      final decodedText = utf8.decode(bytes.sublist(3));
+      final parsedRows = csv.decode(decodedText);
+      expect(parsedRows[0], ExportService.csvHeaders);
+      expect(parsedRows[1][4], 'Spinner never stops — café test');
       expect(location, 'Download/feedback_export_20261204_200510.csv');
     });
   });

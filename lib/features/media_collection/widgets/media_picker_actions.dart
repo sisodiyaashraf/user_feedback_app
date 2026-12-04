@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
@@ -61,7 +62,12 @@ class _ActionChipButton extends StatelessWidget {
     return ActionChip(
       avatar: Icon(icon, size: 18, color: enabled ? colors.primary : null),
       label: Text(label),
-      onPressed: enabled ? onTap : null,
+      onPressed: enabled
+          ? () {
+              HapticFeedback.selectionClick();
+              onTap();
+            }
+          : null,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xs,
         vertical: AppSpacing.xs,

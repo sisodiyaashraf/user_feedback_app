@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -17,7 +18,12 @@ class ExportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return BlocBuilder<ExportBloc, ExportState>(
+    return BlocConsumer<ExportBloc, ExportState>(
+      listener: (context, state) {
+        if (state is ExportSuccess) {
+          HapticFeedback.mediumImpact();
+        }
+      },
       builder: (context, state) {
         final isBusy =
             state is ExportAuthenticating || state is ExportInProgress;

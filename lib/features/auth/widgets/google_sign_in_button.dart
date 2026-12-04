@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_spacing.dart';
 
@@ -32,7 +33,12 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
         scale: _pressed ? 0.98 : 1.0,
         duration: const Duration(milliseconds: 110),
         child: OutlinedButton(
-          onPressed: widget.isLoading ? null : widget.onPressed,
+          onPressed: widget.isLoading
+              ? null
+              : () {
+                  HapticFeedback.lightImpact();
+                  widget.onPressed();
+                },
           style: OutlinedButton.styleFrom(
             backgroundColor: colors.surface,
             minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),

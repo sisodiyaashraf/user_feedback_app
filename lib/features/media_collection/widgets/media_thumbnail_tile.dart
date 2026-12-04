@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:path/path.dart' as p;
 
@@ -56,7 +57,10 @@ class MediaThumbnailTile extends StatelessWidget {
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: onRemove,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onRemove();
+              },
               child: const Padding(
                 padding: EdgeInsets.all(5),
                 child: Icon(Icons.close_rounded, size: 16, color: Colors.white),
