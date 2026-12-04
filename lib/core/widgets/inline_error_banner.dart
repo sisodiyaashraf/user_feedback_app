@@ -22,7 +22,7 @@ class InlineErrorBanner extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.error.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
         border: Border.all(color: colors.error.withValues(alpha: 0.4)),
       ),
       child: Row(

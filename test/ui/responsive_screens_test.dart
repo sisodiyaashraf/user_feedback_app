@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:user_feedback_app/core/theme/app_theme.dart';
 import 'package:user_feedback_app/data/models/feedback_entry.dart';
 import 'package:user_feedback_app/data/models/media_item.dart';
@@ -41,7 +42,7 @@ class _FakeDatabaseService implements DatabaseService {
   Future<void> close() async {}
 
   @override
-  Future<dynamic> get database => throw UnimplementedError();
+  Future<Database> get database => throw UnimplementedError();
 
   @override
   Future<List<FeedbackEntry>> getAllFeedback() async => const [];

@@ -27,12 +27,12 @@ class MediaThumbnailTile extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: colors.surfaceContainerHighest,
               border: Border.all(color: colors.outline),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
             ),
             child: item.type == MediaType.image && !item.uri.startsWith('content://')
                 ? Image.file(
