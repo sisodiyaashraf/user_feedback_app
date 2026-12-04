@@ -1,10 +1,24 @@
+import 'package:image_picker/image_picker.dart';
+
 import '../../../data/models/feedback_entry.dart';
 import '../../../data/models/media_item.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/database_service.dart';
 import '../../../data/services/device_service.dart';
 import '../../../data/services/media_service.dart';
+import 'feedback_form_event.dart';
 import 'feedback_form_state.dart';
+
+Future<MediaItem?> pickMediaByKind(MediaService mediaService, MediaPickKind kind) {
+  return switch (kind) {
+    MediaPickKind.galleryImage =>
+      mediaService.pickImage(source: ImageSource.gallery),
+    MediaPickKind.cameraImage =>
+      mediaService.pickImage(source: ImageSource.camera),
+    MediaPickKind.galleryVideo =>
+      mediaService.pickVideo(source: ImageSource.gallery),
+  };
+}
 
 class FeedbackSaveResult {
   const FeedbackSaveResult({required this.id, required this.savedMedia});

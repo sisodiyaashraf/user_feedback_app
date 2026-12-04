@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../core/utils/validators.dart';
 import '../../../data/models/media_item.dart';
@@ -66,14 +65,7 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     }
     emit(state.copyWith(isPickingMedia: true, clearMediaPickError: true));
     try {
-      final item = switch (event.kind) {
-        MediaPickKind.galleryImage =>
-          await _mediaService.pickImage(source: ImageSource.gallery),
-        MediaPickKind.cameraImage =>
-          await _mediaService.pickImage(source: ImageSource.camera),
-        MediaPickKind.galleryVideo =>
-          await _mediaService.pickVideo(source: ImageSource.gallery),
-      };
+      final item = await pickMediaByKind(_mediaService, event.kind);
       if (item == null) {
         emit(state.copyWith(isPickingMedia: false));
         return;
