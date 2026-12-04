@@ -3,11 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_spacing.dart';
 
 class InlineErrorBanner extends StatelessWidget {
-  const InlineErrorBanner({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const InlineErrorBanner({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;
@@ -32,16 +28,13 @@ class InlineErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colors.error,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.error),
             ),
           ),
           if (onRetry != null)
-            TextButton(
-              onPressed: onRetry,
-              child: const Text('Retry'),
-            ),
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
     );

@@ -62,7 +62,12 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
                       key: ValueKey(widget.label),
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(widget.label),
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                         if (widget.icon != null) ...[
                           const SizedBox(width: AppSpacing.xs),
                           Icon(widget.icon, size: 18),

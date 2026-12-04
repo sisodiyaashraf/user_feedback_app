@@ -41,12 +41,14 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
   Widget build(BuildContext context) {
     return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
       listenWhen: (prev, curr) =>
-          prev.bugTitle != curr.bugTitle || prev.description != curr.description,
+          prev.bugTitle != curr.bugTitle ||
+          prev.description != curr.description,
       listener: (context, state) {
         if (state.bugTitle.isEmpty && _titleController.text.isNotEmpty) {
           _titleController.clear();
         }
-        if (state.description.isEmpty && _descriptionController.text.isNotEmpty) {
+        if (state.description.isEmpty &&
+            _descriptionController.text.isNotEmpty) {
           _descriptionController.clear();
         }
       },

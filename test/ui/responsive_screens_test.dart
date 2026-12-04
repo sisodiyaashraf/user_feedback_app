@@ -87,29 +87,29 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final db = _FakeDatabaseService();
-    final authBloc = AuthBloc(authService: _FakeAuthService());
-    final formBloc = FeedbackFormBloc(
-      deviceService: _FakeDeviceService(),
-      databaseService: db,
-      authService: _FakeAuthService(),
-      mediaService: MediaService(),
-    )..add(const MediaAdded(
-        MediaItem(uri: 'content://media/1', type: MediaType.image),
-      ));
-    final exportBloc = ExportBloc(
-      biometricService: BiometricService(),
-      databaseService: db,
-      exportService: ExportService(),
-    );
-    final thankYouBloc = ThankYouBloc();
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider.value(value: authBloc),
-          BlocProvider.value(value: formBloc),
-          BlocProvider.value(value: exportBloc),
-          BlocProvider.value(value: thankYouBloc),
+          BlocProvider(create: (_) => AuthBloc(authService: _FakeAuthService())),
+          BlocProvider(
+            create: (_) => FeedbackFormBloc(
+              deviceService: _FakeDeviceService(),
+              databaseService: db,
+              authService: _FakeAuthService(),
+              mediaService: MediaService(),
+            )..add(const MediaAdded(
+                MediaItem(uri: 'content://media/1', type: MediaType.image),
+              )),
+          ),
+          BlocProvider(
+            create: (_) => ExportBloc(
+              biometricService: BiometricService(),
+              databaseService: db,
+              exportService: ExportService(),
+            ),
+          ),
+          BlocProvider(create: (_) => ThankYouBloc()),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -121,11 +121,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-
-    await thankYouBloc.close();
-    await exportBloc.close();
-    await formBloc.close();
-    await authBloc.close();
   }
 
   final screens = <String, Widget>{
