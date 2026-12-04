@@ -48,14 +48,17 @@ class AuthScreen extends StatelessWidget {
                               .add(const GoogleSignInRequested()),
                         )
                         .animate()
-                        .fadeIn(delay: 260.ms, duration: 360.ms)
-                        .slideY(begin: 0.15, end: 0),
+                        .fadeIn(delay: 180.ms, duration: 300.ms)
+                        .slideY(begin: 0.08, end: 0),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      'Only the signed-in device owner can access and export reports.',
-                      style: Theme.of(context).textTheme.labelMedium,
-                      textAlign: TextAlign.center,
-                    ),
+                          'Only the signed-in device owner can access and export reports.',
+                          style: Theme.of(context).textTheme.labelMedium,
+                          textAlign: TextAlign.center,
+                        )
+                        .animate()
+                        .fadeIn(delay: 240.ms, duration: 300.ms)
+                        .slideY(begin: 0.08, end: 0),
                   ],
                 ),
               ),

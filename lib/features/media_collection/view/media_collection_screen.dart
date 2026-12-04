@@ -45,68 +45,78 @@ class MediaCollectionScreen extends StatelessWidget {
         return PopScope(
           canPop: !isSubmitting,
           child: Scaffold(
-            appBar: AppBar(title: const Text('Attach Media')),
+            appBar: AppBar(
+              title: const Text('Attach Media'),
+              bottom: const StepProgressBar(currentStep: 3, totalSteps: 3),
+            ),
             body: ResponsiveBody(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const StepProgressBar(
-                    currentStep: 3,
-                    totalSteps: 3,
-                    stepLabel: 'Media (Optional)',
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
                   Text(
-                    'Add screenshots or video',
-                    style: theme.textTheme.headlineSmall,
-                  ).animate().fadeIn(duration: 300.ms),
+                        'Add screenshots or video',
+                        style: theme.textTheme.headlineSmall,
+                      )
+                      .animate()
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.08, end: 0),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    '${state.mediaItems.length} of ${FeedbackFormState.maxMediaCount} selected',
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                        '${state.mediaItems.length} of ${FeedbackFormState.maxMediaCount} selected (optional)',
+                        style: theme.textTheme.bodyMedium,
+                      )
+                      .animate()
+                      .fadeIn(delay: 60.ms, duration: 300.ms)
+                      .slideY(begin: 0.08, end: 0),
                   const SizedBox(height: AppSpacing.md),
                   Card(
-                    child: Padding(
-                      padding: AppSpacing.cardPadding,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (state.isPickingMedia) ...[
-                            const LinearProgressIndicator(),
-                            const SizedBox(height: AppSpacing.sm),
-                          ],
-                          MediaPickerActions(
-                            enabled: state.canAddMoreMedia &&
-                                !state.isPickingMedia &&
-                                !isSubmitting,
-                            onPick: (kind) => bloc.add(MediaPickRequested(kind)),
+                        child: Padding(
+                          padding: AppSpacing.cardPadding,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (state.isPickingMedia) ...[
+                                const LinearProgressIndicator(),
+                                const SizedBox(height: AppSpacing.sm),
+                              ],
+                              MediaPickerActions(
+                                enabled: state.canAddMoreMedia &&
+                                    !state.isPickingMedia &&
+                                    !isSubmitting,
+                                onPick: (kind) =>
+                                    bloc.add(MediaPickRequested(kind)),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              MediaPreviewGrid(
+                                items: state.mediaItems,
+                                onRemove: (i) => bloc.add(MediaRemoved(i)),
+                              ),
+                              if (isFailed && state.submissionError != null) ...[
+                                const SizedBox(height: AppSpacing.md),
+                                InlineErrorBanner(
+                                  message: state.submissionError!,
+                                  onRetry: () =>
+                                      bloc.add(const FeedbackSubmitted()),
+                                ),
+                              ],
+                              const SizedBox(height: AppSpacing.lg),
+                              AnimatedPrimaryButton(
+                                label:
+                                    isFailed ? 'Retry Submit' : 'Submit Feedback',
+                                icon: isFailed
+                                    ? Icons.refresh_rounded
+                                    : Icons.check_rounded,
+                                isLoading: isSubmitting,
+                                onPressed: () =>
+                                    bloc.add(const FeedbackSubmitted()),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          MediaPreviewGrid(
-                            items: state.mediaItems,
-                            onRemove: (index) => bloc.add(MediaRemoved(index)),
-                          ),
-                          if (isFailed && state.submissionError != null) ...[
-                            const SizedBox(height: AppSpacing.md),
-                            InlineErrorBanner(
-                              message: state.submissionError!,
-                              onRetry: () => bloc.add(const FeedbackSubmitted()),
-                            ),
-                          ],
-                          const SizedBox(height: AppSpacing.lg),
-                          AnimatedPrimaryButton(
-                            label: isFailed ? 'Retry Submit' : 'Submit Feedback',
-                            icon: isFailed
-                                ? Icons.refresh_rounded
-                                : Icons.check_rounded,
-                            isLoading: isSubmitting,
-                            onPressed: () => bloc.add(const FeedbackSubmitted()),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
+                      )
+                      .animate()
+                      .fadeIn(delay: 120.ms, duration: 300.ms)
+                      .slideY(begin: 0.08, end: 0),
                 ],
               ),
             ),

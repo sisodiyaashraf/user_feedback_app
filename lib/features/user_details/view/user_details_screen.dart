@@ -22,8 +22,9 @@ class UserDetailsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Collect Feedback'),
+        title: const Text('User Details'),
         actions: const [OwnerAppBarMenu()],
+        bottom: const StepProgressBar(currentStep: 1, totalSteps: 3),
       ),
       body: BlocListener<FeedbackFormBloc, FeedbackFormState>(
         listenWhen: (prev, curr) =>
@@ -35,21 +36,21 @@ class UserDetailsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const StepProgressBar(
-                currentStep: 1,
-                totalSteps: 3,
-                stepLabel: 'User Details',
-              ),
-              const SizedBox(height: AppSpacing.lg),
               Text(
-                'Tell us who is reporting',
-                style: theme.textTheme.headlineSmall,
-              ).animate().fadeIn(duration: 300.ms),
+                    'Tell us who is reporting',
+                    style: theme.textTheme.headlineSmall,
+                  )
+                  .animate()
+                  .fadeIn(duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0),
               const SizedBox(height: AppSpacing.xxs),
               Text(
-                'Enter the user’s contact details so the team can follow up.',
-                style: theme.textTheme.bodyMedium,
-              ).animate().fadeIn(delay: 80.ms, duration: 300.ms),
+                    'Enter the user’s contact details so the team can follow up.',
+                    style: theme.textTheme.bodyMedium,
+                  )
+                  .animate()
+                  .fadeIn(delay: 60.ms, duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0),
               const SizedBox(height: AppSpacing.sm),
               BlocBuilder<FeedbackFormBloc, FeedbackFormState>(
                 buildWhen: (prev, curr) => prev.deviceModel != curr.deviceModel,
@@ -59,17 +60,17 @@ class UserDetailsScreen extends StatelessWidget {
                     child: DeviceInfoChip(deviceModel: state.deviceModel),
                   );
                 },
-              ),
+              ).animate().fadeIn(delay: 120.ms, duration: 300.ms),
               const SizedBox(height: AppSpacing.lg),
               const Card(
-                child: Padding(
-                  padding: AppSpacing.cardPadding,
-                  child: UserDetailsForm(),
-                ),
-              ).animate().fadeIn(delay: 140.ms, duration: 340.ms).slideY(
-                    begin: 0.06,
-                    end: 0,
-                  ),
+                    child: Padding(
+                      padding: AppSpacing.cardPadding,
+                      child: UserDetailsForm(),
+                    ),
+                  )
+                  .animate()
+                  .fadeIn(delay: 180.ms, duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0),
             ],
           ),
         ),

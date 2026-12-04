@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/animated_primary_button.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
 import '../../feedback_form/bloc/feedback_form_state.dart';
@@ -57,33 +58,30 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
+            AppTextField(
               controller: _titleController,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Bug or issue title',
-                hintText: 'e.g. Crash when tapping Save',
-                prefixIcon: const Icon(Icons.title_rounded),
-                errorText: state.errors.bugTitle,
-              ),
+              labelText: 'Bug or issue title',
+              hintText: 'e.g. Crash when tapping Save',
+              prefixIcon: Icons.title_rounded,
+              errorText: state.errors.bugTitle,
               onChanged: (v) => bloc.add(BugTitleChanged(v)),
               onSubmitted: (_) => _descriptionFocus.requestFocus(),
             ),
             const SizedBox(height: AppSpacing.md),
-            TextField(
+            AppTextField(
               controller: _descriptionController,
               focusNode: _descriptionFocus,
               minLines: 4,
               maxLines: 7,
               textCapitalization: TextCapitalization.sentences,
               keyboardType: TextInputType.multiline,
-              decoration: InputDecoration(
-                labelText: 'Detailed description',
-                hintText: 'Describe steps to reproduce, expected vs. actual behavior...',
-                alignLabelWithHint: true,
-                errorText: state.errors.description,
-              ),
+              labelText: 'Detailed description',
+              hintText:
+                  'Describe steps to reproduce, expected vs. actual behavior...',
+              alignLabelWithHint: true,
+              errorText: state.errors.description,
               onChanged: (v) => bloc.add(BugDescriptionChanged(v)),
             ),
             const SizedBox(height: AppSpacing.xs),

@@ -7,8 +7,8 @@ CustomTransitionPage<void> buildFadeSlidePage({
 }) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
-    transitionDuration: const Duration(milliseconds: 280),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: const Duration(milliseconds: 300),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
     child: child,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
@@ -17,7 +17,7 @@ CustomTransitionPage<void> buildFadeSlidePage({
         reverseCurve: Curves.easeInCubic,
       );
       final slideTween = Tween<Offset>(
-        begin: const Offset(0.05, 0),
+        begin: const Offset(0, 0.08),
         end: Offset.zero,
       ).animate(curved);
 

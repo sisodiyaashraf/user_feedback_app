@@ -7,16 +7,17 @@ abstract final class AppSpacing {
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 32;
-  static const double xxl = 48;
 
   static const double radiusSm = 10;
-  static const double radiusMd = 14;
-  static const double radiusLg = 20;
-  static const double buttonHeight = 52;
+  static const double radiusInput = 16;
+  static const double radiusButton = 16;
+  static const double radiusCard = 24;
+
+  static const double buttonHeight = 56;
   static const double maxContentWidth = 560;
 
   static const EdgeInsets screenPadding = EdgeInsets.symmetric(
-    horizontal: lg,
+    horizontal: md,
     vertical: md,
   );
 

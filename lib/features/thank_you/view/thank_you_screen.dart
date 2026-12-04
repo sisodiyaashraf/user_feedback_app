@@ -41,24 +41,32 @@ class ThankYouScreen extends StatelessWidget {
                       const AnimatedCheckmark(),
                       const SizedBox(height: AppSpacing.lg),
                       Text(
-                        'Thank you!',
-                        style: theme.textTheme.headlineMedium,
-                        textAlign: TextAlign.center,
-                      ).animate().fadeIn(delay: 150.ms, duration: 300.ms),
+                            'Thank you!',
+                            style: theme.textTheme.headlineMedium,
+                            textAlign: TextAlign.center,
+                          )
+                          .animate()
+                          .fadeIn(delay: 60.ms, duration: 300.ms)
+                          .slideY(begin: 0.08, end: 0),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Your feedback has been saved locally.',
-                        style: theme.textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ).animate().fadeIn(delay: 220.ms, duration: 300.ms),
+                            'Your feedback has been saved locally.',
+                            style: theme.textTheme.bodyMedium,
+                            textAlign: TextAlign.center,
+                          )
+                          .animate()
+                          .fadeIn(delay: 120.ms, duration: 300.ms)
+                          .slideY(begin: 0.08, end: 0),
                       const SizedBox(height: AppSpacing.lg),
                       Text(
-                        'Returning to start in ${state.secondsRemaining}s...',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                            'Returning to start in ${state.secondsRemaining}s...',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                          .animate()
+                          .fadeIn(delay: 180.ms, duration: 300.ms),
                       const SizedBox(height: AppSpacing.md),
                       TextButton(
                         onPressed: () => context

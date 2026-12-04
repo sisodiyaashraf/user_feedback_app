@@ -33,39 +33,43 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
       onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
       onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
       child: AnimatedScale(
-        scale: _pressed ? 0.98 : 1.0,
+        scale: _pressed ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOut,
-        child: ElevatedButton(
-          onPressed: enabled
-              ? () {
-                  HapticFeedback.lightImpact();
-                  widget.onPressed?.call();
-                }
-              : null,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: widget.isLoading
-                ? const SizedBox(
-                    key: ValueKey('loading'),
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: Colors.white,
-                    ),
-                  )
-                : Row(
-                    key: ValueKey(widget.label),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(widget.label),
-                      if (widget.icon != null) ...[
-                        const SizedBox(width: AppSpacing.xs),
-                        Icon(widget.icon, size: 18),
+        child: SizedBox(
+          width: double.infinity,
+          height: AppSpacing.buttonHeight,
+          child: ElevatedButton(
+            onPressed: enabled
+                ? () {
+                    HapticFeedback.lightImpact();
+                    widget.onPressed?.call();
+                  }
+                : null,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: widget.isLoading
+                  ? const SizedBox(
+                      key: ValueKey('loading'),
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      key: ValueKey(widget.label),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(widget.label),
+                        if (widget.icon != null) ...[
+                          const SizedBox(width: AppSpacing.xs),
+                          Icon(widget.icon, size: 18),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+            ),
           ),
         ),
       ),

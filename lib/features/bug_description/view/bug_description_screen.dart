@@ -19,7 +19,10 @@ class BugDescriptionScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Describe Issue')),
+      appBar: AppBar(
+        title: const Text('Describe Issue'),
+        bottom: const StepProgressBar(currentStep: 2, totalSteps: 3),
+      ),
       body: BlocListener<FeedbackFormBloc, FeedbackFormState>(
         listenWhen: (prev, curr) =>
             prev.bugDescriptionValidTick != curr.bugDescriptionValidTick,
@@ -30,31 +33,31 @@ class BugDescriptionScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const StepProgressBar(
-                currentStep: 2,
-                totalSteps: 3,
-                stepLabel: 'Bug Description',
-              ),
-              const SizedBox(height: AppSpacing.lg),
               Text(
-                'What went wrong?',
-                style: theme.textTheme.headlineSmall,
-              ).animate().fadeIn(duration: 300.ms),
+                    'What went wrong?',
+                    style: theme.textTheme.headlineSmall,
+                  )
+                  .animate()
+                  .fadeIn(duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0),
               const SizedBox(height: AppSpacing.xxs),
               Text(
-                'Provide a clear title and at least 10 characters explaining the issue.',
-                style: theme.textTheme.bodyMedium,
-              ).animate().fadeIn(delay: 80.ms, duration: 300.ms),
+                    'Provide a clear title and at least 10 characters explaining the issue.',
+                    style: theme.textTheme.bodyMedium,
+                  )
+                  .animate()
+                  .fadeIn(delay: 60.ms, duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0),
               const SizedBox(height: AppSpacing.lg),
               const Card(
-                child: Padding(
-                  padding: AppSpacing.cardPadding,
-                  child: BugDescriptionForm(),
-                ),
-              ).animate().fadeIn(delay: 140.ms, duration: 340.ms).slideY(
-                    begin: 0.06,
-                    end: 0,
-                  ),
+                    child: Padding(
+                      padding: AppSpacing.cardPadding,
+                      child: BugDescriptionForm(),
+                    ),
+                  )
+                  .animate()
+                  .fadeIn(delay: 120.ms, duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0),
             ],
           ),
         ),

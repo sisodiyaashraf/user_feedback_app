@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:user_feedback_app/core/theme/app_theme.dart';
+import 'package:user_feedback_app/data/models/feedback_entry.dart';
 import 'package:user_feedback_app/data/models/media_item.dart';
 import 'package:user_feedback_app/data/services/auth_service.dart';
 import 'package:user_feedback_app/data/services/biometric_service.dart';
@@ -36,10 +36,33 @@ class _FakeDeviceService extends DeviceService {
   Future<String> getDeviceModel() async => 'Google Pixel 8 (Android 14)';
 }
 
-void main() {
-  sqfliteFfiInit();
-  databaseFactory = databaseFactoryFfi;
+class _FakeDatabaseService implements DatabaseService {
+  @override
+  Future<void> close() async {}
 
+  @override
+  Future<dynamic> get database => throw UnimplementedError();
+
+  @override
+  Future<List<FeedbackEntry>> getAllFeedback() async => const [];
+
+  @override
+  Future<int> getCount() async => 0;
+
+  @override
+  Future<List<MediaItem>> getMediaForFeedback(int feedbackId) async => const [];
+
+  @override
+  Future<int> insertFeedback(
+    FeedbackEntry entry, {
+    List<MediaItem> mediaItems = const [],
+  }) async => 1;
+
+  @override
+  bool get isInitialized => true;
+}
+
+void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
@@ -62,7 +85,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    final db = DatabaseService.forTesting(dbPath: inMemoryDatabasePath);
+    final db = _FakeDatabaseService();
     final authBloc = AuthBloc(authService: _FakeAuthService());
     final formBloc = FeedbackFormBloc(
       deviceService: _FakeDeviceService(),
@@ -89,18 +112,19 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
           home: screen,
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
 
     await thankYouBloc.close();
     await exportBloc.close();
     await formBloc.close();
     await authBloc.close();
-    await db.close();
   }
 
   final screens = <String, Widget>{

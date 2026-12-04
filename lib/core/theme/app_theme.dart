@@ -6,64 +6,64 @@ import 'app_typography.dart';
 
 abstract final class AppTheme {
   static ThemeData get light => _buildTheme(
-        brightness: Brightness.light,
-        colorScheme: const ColorScheme.light(
-          primary: AppColors.primary,
-          onPrimary: Colors.white,
-          primaryContainer: AppColors.primaryContainerLight,
-          onPrimaryContainer: AppColors.primary,
-          surface: AppColors.surfaceLight,
-          onSurface: AppColors.textPrimaryLight,
-          surfaceContainerHighest: AppColors.surfaceVariantLight,
-          onSurfaceVariant: AppColors.textSecondaryLight,
-          outline: AppColors.borderLight,
-          error: AppColors.error,
-          onError: Colors.white,
-        ),
-        scaffoldBackgroundColor: AppColors.backgroundLight,
-        cardColor: AppColors.surfaceLight,
-        borderColor: AppColors.borderLight,
-        fillColor: AppColors.surfaceLight,
-        primaryTextColor: AppColors.textPrimaryLight,
-        secondaryTextColor: AppColors.textSecondaryLight,
-      );
+    brightness: Brightness.light,
+    colorScheme: const ColorScheme.light(
+      primary: AppColors.primaryLight,
+      onPrimary: Colors.white,
+      primaryContainer: AppColors.primaryContainerLight,
+      onPrimaryContainer: AppColors.primaryLight,
+      surface: AppColors.surfaceLight,
+      onSurface: AppColors.textPrimaryLight,
+      surfaceContainerHighest: AppColors.surfaceVariantLight,
+      onSurfaceVariant: AppColors.textMutedLight,
+      outline: AppColors.borderLight,
+      error: AppColors.error,
+      onError: Colors.white,
+    ),
+    scaffoldBackgroundColor: AppColors.backgroundLight,
+    cardColor: AppColors.surfaceLight,
+    inputFillColor: AppColors.surfaceVariantLight,
+    primaryTextColor: AppColors.textPrimaryLight,
+    mutedTextColor: AppColors.textMutedLight,
+    outlineColor: AppColors.borderLight,
+  );
 
   static ThemeData get dark => _buildTheme(
-        brightness: Brightness.dark,
-        colorScheme: const ColorScheme.dark(
-          primary: AppColors.primaryLight,
-          onPrimary: Colors.white,
-          primaryContainer: AppColors.primaryContainerDark,
-          onPrimaryContainer: Colors.white,
-          surface: AppColors.surfaceDark,
-          onSurface: AppColors.textPrimaryDark,
-          surfaceContainerHighest: AppColors.surfaceVariantDark,
-          onSurfaceVariant: AppColors.textSecondaryDark,
-          outline: AppColors.borderDark,
-          error: AppColors.error,
-          onError: Colors.white,
-        ),
-        scaffoldBackgroundColor: AppColors.backgroundDark,
-        cardColor: AppColors.surfaceDark,
-        borderColor: AppColors.borderDark,
-        fillColor: AppColors.surfaceVariantDark,
-        primaryTextColor: AppColors.textPrimaryDark,
-        secondaryTextColor: AppColors.textSecondaryDark,
-      );
+    brightness: Brightness.dark,
+    colorScheme: const ColorScheme.dark(
+      primary: AppColors.primaryDark,
+      onPrimary: Colors.white,
+      primaryContainer: AppColors.primaryContainerDark,
+      onPrimaryContainer: Colors.white,
+      surface: AppColors.surfaceDark,
+      onSurface: AppColors.textPrimaryDark,
+      surfaceContainerHighest: AppColors.surfaceVariantDark,
+      onSurfaceVariant: AppColors.textMutedDark,
+      outline: AppColors.borderDark,
+      error: AppColors.error,
+      onError: Colors.white,
+    ),
+    scaffoldBackgroundColor: AppColors.backgroundDark,
+    cardColor: AppColors.surfaceDark,
+    inputFillColor: AppColors.surfaceVariantDark,
+    primaryTextColor: AppColors.textPrimaryDark,
+    mutedTextColor: AppColors.textMutedDark,
+    outlineColor: AppColors.borderDark,
+  );
 
   static ThemeData _buildTheme({
     required Brightness brightness,
     required ColorScheme colorScheme,
     required Color scaffoldBackgroundColor,
     required Color cardColor,
-    required Color borderColor,
-    required Color fillColor,
+    required Color inputFillColor,
     required Color primaryTextColor,
-    required Color secondaryTextColor,
+    required Color mutedTextColor,
+    required Color outlineColor,
   }) {
     final textTheme = AppTypography.buildTextTheme(
       primaryColor: primaryTextColor,
-      secondaryColor: secondaryTextColor,
+      secondaryColor: mutedTextColor,
     );
 
     return ThemeData(
@@ -85,42 +85,47 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          side: BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: fillColor,
+        fillColor: inputFillColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        border: _inputBorder(borderColor),
-        enabledBorder: _inputBorder(borderColor),
-        focusedBorder: _inputBorder(colorScheme.primary, width: 1.5),
-        errorBorder: _inputBorder(AppColors.error),
-        focusedErrorBorder: _inputBorder(AppColors.error, width: 1.5),
+        border: _inputBorder(BorderSide.none),
+        enabledBorder: _inputBorder(BorderSide.none),
+        focusedBorder: _inputBorder(
+          BorderSide(color: colorScheme.primary, width: 1.5),
+        ),
+        errorBorder: _inputBorder(
+          const BorderSide(color: AppColors.error, width: 1),
+        ),
+        focusedErrorBorder: _inputBorder(
+          const BorderSide(color: AppColors.error, width: 1.5),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
+          minimumSize: const Size(double.infinity, AppSpacing.buttonHeight),
           backgroundColor: colorScheme.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: colorScheme.onPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           ),
           textStyle: textTheme.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
+          minimumSize: const Size(double.infinity, AppSpacing.buttonHeight),
           foregroundColor: primaryTextColor,
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: outlineColor),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusButton),
           ),
           textStyle: textTheme.labelLarge,
         ),
@@ -128,16 +133,16 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
         ),
       ),
     );
   }
 
-  static OutlineInputBorder _inputBorder(Color color, {double width = 1}) {
+  static OutlineInputBorder _inputBorder(BorderSide side) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      borderSide: BorderSide(color: color, width: width),
+      borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
+      borderSide: side,
     );
   }
 }

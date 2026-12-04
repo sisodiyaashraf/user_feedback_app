@@ -30,19 +30,22 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
       onTapUp: widget.isLoading ? null : (_) => setState(() => _pressed = false),
       onTapCancel: widget.isLoading ? null : () => setState(() => _pressed = false),
       child: AnimatedScale(
-        scale: _pressed ? 0.98 : 1.0,
+        scale: _pressed ? 0.97 : 1.0,
         duration: const Duration(milliseconds: 110),
-        child: OutlinedButton(
-          onPressed: widget.isLoading
-              ? null
-              : () {
-                  HapticFeedback.lightImpact();
-                  widget.onPressed();
-                },
-          style: OutlinedButton.styleFrom(
-            backgroundColor: colors.surface,
-            minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
-          ),
+        child: SizedBox(
+          width: double.infinity,
+          height: AppSpacing.buttonHeight,
+          child: OutlinedButton(
+            onPressed: widget.isLoading
+                ? null
+                : () {
+                    HapticFeedback.lightImpact();
+                    widget.onPressed();
+                  },
+            style: OutlinedButton.styleFrom(
+              backgroundColor: colors.surface,
+              minimumSize: const Size(double.infinity, AppSpacing.buttonHeight),
+            ),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: widget.isLoading
@@ -70,6 +73,7 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
                       ),
                     ],
                   ),
+            ),
           ),
         ),
       ),

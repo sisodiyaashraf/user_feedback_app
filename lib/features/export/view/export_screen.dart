@@ -42,30 +42,39 @@ class ExportScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Download feedback report',
-                    style: theme.textTheme.headlineSmall,
-                  ).animate().fadeIn(duration: 280.ms),
+                        'Download feedback report',
+                        style: theme.textTheme.headlineSmall,
+                      )
+                      .animate()
+                      .fadeIn(duration: 300.ms)
+                      .slideY(begin: 0.08, end: 0),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    'Requires device owner fingerprint, face, or PIN verification.',
-                    style: theme.textTheme.bodyMedium,
-                  ).animate().fadeIn(delay: 60.ms, duration: 280.ms),
+                        'Requires device owner fingerprint, face, or PIN verification.',
+                        style: theme.textTheme.bodyMedium,
+                      )
+                      .animate()
+                      .fadeIn(delay: 60.ms, duration: 300.ms)
+                      .slideY(begin: 0.08, end: 0),
                   const SizedBox(height: AppSpacing.lg),
                   ExportStatusCard(state: state)
                       .animate()
-                      .fadeIn(delay: 120.ms, duration: 320.ms)
-                      .slideY(begin: 0.05, end: 0),
+                      .fadeIn(delay: 120.ms, duration: 300.ms)
+                      .slideY(begin: 0.08, end: 0),
                   const SizedBox(height: AppSpacing.lg),
                   AnimatedPrimaryButton(
-                    label: buttonLabel,
-                    icon: Icons.download_rounded,
-                    isLoading: isBusy,
-                    onPressed: isBusy
-                        ? null
-                        : () => context
-                            .read<ExportBloc>()
-                            .add(const ExportRequested()),
-                  ),
+                        label: buttonLabel,
+                        icon: Icons.download_rounded,
+                        isLoading: isBusy,
+                        onPressed: isBusy
+                            ? null
+                            : () => context
+                                .read<ExportBloc>()
+                                .add(const ExportRequested()),
+                      )
+                      .animate()
+                      .fadeIn(delay: 180.ms, duration: 300.ms)
+                      .slideY(begin: 0.08, end: 0),
                 ],
               ),
             ),

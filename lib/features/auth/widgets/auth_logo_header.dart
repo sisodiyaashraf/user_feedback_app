@@ -15,11 +15,11 @@ class AuthLogoHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-              width: 76,
-              height: 76,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
                 color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
                 boxShadow: [
                   BoxShadow(
                     color: colors.primary.withValues(alpha: 0.14),
@@ -30,13 +30,13 @@ class AuthLogoHeader extends StatelessWidget {
               ),
               child: Icon(
                 Icons.bug_report_rounded,
-                size: 38,
+                size: 36,
                 color: colors.primary,
               ),
             )
             .animate()
-            .fadeIn(duration: 420.ms, curve: Curves.easeOutCubic)
-            .scale(begin: const Offset(0.85, 0.85), end: const Offset(1, 1)),
+            .fadeIn(duration: 300.ms, curve: Curves.easeOutCubic)
+            .slideY(begin: 0.08, end: 0),
         const SizedBox(height: AppSpacing.lg),
         Text(
               'User Feedback',
@@ -44,8 +44,8 @@ class AuthLogoHeader extends StatelessWidget {
               textAlign: TextAlign.center,
             )
             .animate()
-            .fadeIn(delay: 100.ms, duration: 360.ms)
-            .slideY(begin: 0.15, end: 0),
+            .fadeIn(delay: 60.ms, duration: 300.ms)
+            .slideY(begin: 0.08, end: 0),
         const SizedBox(height: AppSpacing.xs),
         Text(
               'Sign in as the device owner to capture bug reports and media locally.',
@@ -53,8 +53,8 @@ class AuthLogoHeader extends StatelessWidget {
               textAlign: TextAlign.center,
             )
             .animate()
-            .fadeIn(delay: 180.ms, duration: 360.ms)
-            .slideY(begin: 0.15, end: 0),
+            .fadeIn(delay: 120.ms, duration: 300.ms)
+            .slideY(begin: 0.08, end: 0),
       ],
     );
   }
