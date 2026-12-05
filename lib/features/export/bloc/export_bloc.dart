@@ -50,7 +50,9 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
   ) async {
     final ownerEmail = _authService.currentUserEmail;
     if (ownerEmail == null || ownerEmail.isEmpty) {
-      emit(const ExportFailure('Sign in as the device owner to export feedback.'));
+      emit(
+        const ExportFailure('Sign in as the device owner to export feedback.'),
+      );
       return;
     }
 
@@ -69,9 +71,11 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
 
     final authResult = await _biometricService.authenticate();
     if (!authResult.isAuthenticated) {
-      emit(ExportFailure(
-        authResult.errorMessage ?? 'Biometric or device unlock is required.',
-      ));
+      emit(
+        ExportFailure(
+          authResult.errorMessage ?? 'Biometric or device unlock is required.',
+        ),
+      );
       return;
     }
 

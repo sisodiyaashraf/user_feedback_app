@@ -79,8 +79,9 @@ final class FeedbackFormState extends Equatable {
       userDetailsValidTick: userDetailsValidTick ?? this.userDetailsValidTick,
       bugDescriptionValidTick:
           bugDescriptionValidTick ?? this.bugDescriptionValidTick,
-      mediaPickError:
-          clearMediaPickError ? null : (mediaPickError ?? this.mediaPickError),
+      mediaPickError: clearMediaPickError
+          ? null
+          : (mediaPickError ?? this.mediaPickError),
       isPickingMedia: isPickingMedia ?? this.isPickingMedia,
       submissionStatus: submissionStatus ?? this.submissionStatus,
       submissionError: clearSubmissionError
@@ -92,9 +93,21 @@ final class FeedbackFormState extends Equatable {
 
   @override
   List<Object?> get props => [
-    userName, userEmail, userContact, bugTitle, description, deviceModel,
-    entriesToday, mediaItems, errors, userDetailsValidTick,
-    bugDescriptionValidTick, mediaPickError, isPickingMedia, submissionStatus,
-    submissionError, lastSavedFeedbackId,
+    userName,
+    userEmail,
+    userContact,
+    bugTitle,
+    description,
+    deviceModel,
+    entriesToday,
+    mediaItems,
+    errors,
+    userDetailsValidTick,
+    bugDescriptionValidTick,
+    mediaPickError,
+    isPickingMedia,
+    submissionStatus,
+    submissionError,
+    lastSavedFeedbackId,
   ];
 }
