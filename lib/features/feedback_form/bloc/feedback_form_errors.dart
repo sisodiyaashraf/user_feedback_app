@@ -5,6 +5,7 @@ final class FeedbackFormErrors extends Equatable {
     this.name,
     this.email,
     this.contact,
+    this.category,
     this.bugTitle,
     this.description,
   });
@@ -12,6 +13,7 @@ final class FeedbackFormErrors extends Equatable {
   final String? name;
   final String? email;
   final String? contact;
+  final String? category;
   final String? bugTitle;
   final String? description;
 
@@ -22,6 +24,8 @@ final class FeedbackFormErrors extends Equatable {
     bool clearEmail = false,
     String? contact,
     bool clearContact = false,
+    String? category,
+    bool clearCategory = false,
     String? bugTitle,
     bool clearBugTitle = false,
     String? description,
@@ -31,11 +35,14 @@ final class FeedbackFormErrors extends Equatable {
       name: clearName ? null : (name ?? this.name),
       email: clearEmail ? null : (email ?? this.email),
       contact: clearContact ? null : (contact ?? this.contact),
+      category: clearCategory ? null : (category ?? this.category),
       bugTitle: clearBugTitle ? null : (bugTitle ?? this.bugTitle),
       description: clearDescription ? null : (description ?? this.description),
     );
   }
 
   @override
-  List<Object?> get props => [name, email, contact, bugTitle, description];
+  List<Object?> get props => [
+    name, email, contact, category, bugTitle, description,
+  ];
 }

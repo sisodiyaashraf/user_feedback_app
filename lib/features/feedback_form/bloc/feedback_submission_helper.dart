@@ -27,10 +27,16 @@ FeedbackFormErrors? validateUserDetailsStep(FeedbackFormState state) {
 }
 
 FeedbackFormErrors? validateBugDescriptionStep(FeedbackFormState state) {
+  final categoryErr =
+      (state.category == null || state.category!.trim().isEmpty)
+          ? 'Please select a category.'
+          : null;
   final titleErr = Validators.validateBugTitle(state.bugTitle);
   final descErr = Validators.validateBugDescription(state.description);
-  if (titleErr == null && descErr == null) return null;
+  if (categoryErr == null && titleErr == null && descErr == null) return null;
   return state.errors.copyWith(
+    category: categoryErr,
+    clearCategory: categoryErr == null,
     bugTitle: titleErr,
     clearBugTitle: titleErr == null,
     description: descErr,
@@ -47,6 +53,19 @@ Future<MediaItem?> pickMediaByKind(MediaService mediaService, MediaPickKind kind
     MediaPickKind.galleryVideo =>
       mediaService.pickVideo(source: ImageSource.gallery),
   };
+}
+
+Future<int> loadTodayCountForOwner({
+  required AuthService authService,
+  required FeedbackRepository feedbackRepository,
+}) async {
+  final email = authService.currentUserEmail;
+  if (email == null || email.isEmpty) return 0;
+  try {
+    return await feedbackRepository.countToday(email);
+  } catch (_) {
+    return 0;
+  }
 }
 
 class FeedbackSaveResult {
@@ -82,6 +101,7 @@ Future<FeedbackSaveResult> persistFeedbackForm({
     userName: state.userName.trim(),
     userEmail: state.userEmail.trim(),
     userContact: state.userContact.trim(),
+    category: state.category?.trim(),
     bugTitle: state.bugTitle.trim(),
     description: state.description.trim(),
     deviceModel: device,

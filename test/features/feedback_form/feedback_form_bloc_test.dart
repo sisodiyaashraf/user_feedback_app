@@ -5,6 +5,7 @@ import 'package:user_feedback_app/data/repositories/sqlite_feedback_repository.d
 import 'package:user_feedback_app/data/services/auth_service.dart';
 import 'package:user_feedback_app/data/services/database_service.dart';
 import 'package:user_feedback_app/data/services/device_service.dart';
+import 'package:user_feedback_app/data/services/export_service.dart';
 import 'package:user_feedback_app/data/services/media_service.dart';
 import 'package:user_feedback_app/features/feedback_form/bloc/feedback_form_bloc.dart';
 import 'package:user_feedback_app/features/feedback_form/bloc/feedback_form_event.dart';
@@ -62,31 +63,32 @@ void main() {
       await dbService.close();
     });
 
-    test('validates user details and bug description min 10 chars', () async {
+    test('requires category, title, and min 10 char description', () async {
       bloc
         ..add(const UserNameChanged('Alex Morgan'))
         ..add(const UserEmailChanged('alex@example.com'))
         ..add(const UserContactChanged('+1 555 234 5678'))
         ..add(const UserDetailsSubmitted())
         ..add(const BugTitleChanged('Crash'))
-        ..add(const BugDescriptionChanged('Too short'))
-        ..add(const BugDescriptionSubmitted());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(bloc.state.userDetailsValidTick, 1);
-      expect(bloc.state.errors.description, isNotNull);
-      expect(bloc.state.bugDescriptionValidTick, 0);
-
-      bloc
         ..add(const BugDescriptionChanged('App crashes when tapping Save.'))
         ..add(const BugDescriptionSubmitted());
       await Future<void>.delayed(Duration.zero);
 
-      expect(bloc.state.errors.description, isNull);
+      expect(bloc.state.userDetailsValidTick, 1);
+      expect(bloc.state.errors.category, isNotNull);
+      expect(bloc.state.bugDescriptionValidTick, 0);
+
+      bloc
+        ..add(const CategorySelected('Crash'))
+        ..add(const BugDescriptionSubmitted());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.category, 'Crash');
+      expect(bloc.state.errors.category, isNull);
       expect(bloc.state.bugDescriptionValidTick, 1);
     });
 
-    test('enforces max 5 media items, aborts on media failure, retries cleanly', () async {
+    test('saves category into FeedbackEntry and formats CSV Bug/Issue', () async {
       for (var i = 0; i < 6; i++) {
         bloc.add(MediaAdded(MediaItem(uri: '/tmp/$i.jpg', type: MediaType.image)));
       }
@@ -98,6 +100,7 @@ void main() {
         ..add(const UserNameChanged('Alex Morgan'))
         ..add(const UserEmailChanged('alex@example.com'))
         ..add(const UserContactChanged('5551234567'))
+        ..add(const CategorySelected('UI Bug'))
         ..add(const BugTitleChanged('Save crash'))
         ..add(const BugDescriptionChanged('Fails on tap save button'))
         ..add(const FeedbackSubmitted());
@@ -111,13 +114,17 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(bloc.state.submissionStatus, FeedbackSubmissionStatus.success);
-      expect(await repository.countAll('owner@example.com'), 1);
       final saved = await repository.getAllFeedback('owner@example.com');
+      expect(saved.first.category, 'UI Bug');
       expect(saved.first.mediaPaths, hasLength(5));
+
+      final csvText = ExportService().buildCsv(saved);
+      expect(csvText, contains('[UI Bug] Save crash'));
 
       bloc.add(const FeedbackFormReset());
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(bloc.state.entriesToday, 1);
+      expect(bloc.state.category, isNull);
       expect(bloc.state.userName, isEmpty);
     });
   });

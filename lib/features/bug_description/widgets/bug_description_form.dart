@@ -8,6 +8,7 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
 import '../../feedback_form/bloc/feedback_form_state.dart';
+import 'bug_category_picker.dart';
 
 class BugDescriptionForm extends StatefulWidget {
   const BugDescriptionForm({super.key});
@@ -41,14 +42,12 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
   Widget build(BuildContext context) {
     return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
       listenWhen: (prev, curr) =>
-          prev.bugTitle != curr.bugTitle ||
-          prev.description != curr.description,
+          prev.bugTitle != curr.bugTitle || prev.description != curr.description,
       listener: (context, state) {
         if (state.bugTitle.isEmpty && _titleController.text.isNotEmpty) {
           _titleController.clear();
         }
-        if (state.description.isEmpty &&
-            _descriptionController.text.isNotEmpty) {
+        if (state.description.isEmpty && _descriptionController.text.isNotEmpty) {
           _descriptionController.clear();
         }
       },
@@ -60,6 +59,12 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            BugCategoryPicker(
+              selectedCategory: state.category,
+              errorText: state.errors.category,
+              onSelected: (cat) => bloc.add(CategorySelected(cat)),
+            ),
+            const SizedBox(height: AppSpacing.md),
             AppTextField(
               controller: _titleController,
               textCapitalization: TextCapitalization.sentences,
@@ -101,7 +106,9 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
             AnimatedPrimaryButton(
               label: 'Continue to Media',
               icon: Icons.arrow_forward_rounded,
-              onPressed: () => bloc.add(const BugDescriptionSubmitted()),
+              onPressed: state.category == null
+                  ? null
+                  : () => bloc.add(const BugDescriptionSubmitted()),
             ),
           ],
         );

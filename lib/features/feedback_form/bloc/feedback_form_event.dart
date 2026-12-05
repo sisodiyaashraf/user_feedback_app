@@ -36,6 +36,13 @@ final class UserContactChanged extends FeedbackFormEvent {
   List<Object?> get props => [value];
 }
 
+final class CategorySelected extends FeedbackFormEvent {
+  const CategorySelected(this.value);
+  final String value;
+  @override
+  List<Object?> get props => [value];
+}
+
 final class BugTitleChanged extends FeedbackFormEvent {
   const BugTitleChanged(this.value);
   final String value;

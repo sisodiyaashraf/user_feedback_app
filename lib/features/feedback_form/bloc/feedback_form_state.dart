@@ -10,6 +10,7 @@ final class FeedbackFormState extends Equatable {
     this.userName = '',
     this.userEmail = '',
     this.userContact = '',
+    this.category,
     this.bugTitle = '',
     this.description = '',
     this.deviceModel = '',
@@ -26,10 +27,18 @@ final class FeedbackFormState extends Equatable {
   });
 
   static const int maxMediaCount = 5;
+  static const List<String> categories = [
+    'UI Bug',
+    'Crash',
+    'Performance',
+    'Login',
+    'Other',
+  ];
 
   final String userName;
   final String userEmail;
   final String userContact;
+  final String? category;
   final String bugTitle;
   final String description;
   final String deviceModel;
@@ -50,6 +59,7 @@ final class FeedbackFormState extends Equatable {
     String? userName,
     String? userEmail,
     String? userContact,
+    String? category,
     String? bugTitle,
     String? description,
     String? deviceModel,
@@ -70,6 +80,7 @@ final class FeedbackFormState extends Equatable {
       userName: userName ?? this.userName,
       userEmail: userEmail ?? this.userEmail,
       userContact: userContact ?? this.userContact,
+      category: category ?? this.category,
       bugTitle: bugTitle ?? this.bugTitle,
       description: description ?? this.description,
       deviceModel: deviceModel ?? this.deviceModel,
@@ -96,6 +107,7 @@ final class FeedbackFormState extends Equatable {
     userName,
     userEmail,
     userContact,
+    category,
     bugTitle,
     description,
     deviceModel,
