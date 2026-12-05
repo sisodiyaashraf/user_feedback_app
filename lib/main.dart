@@ -18,9 +18,9 @@ Future<void> main() async {
 Future<void> _initializeFirebase() async {
   try {
     await Firebase.initializeApp();
-  } on FirebaseException catch (error) {
+  } catch (error) {
     if (kDebugMode) {
-      debugPrint('Firebase initialization skipped: ${error.message}');
+      debugPrint('Firebase initialization skipped: $error');
     }
   }
 }
