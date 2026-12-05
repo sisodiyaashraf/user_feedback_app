@@ -41,6 +41,9 @@ class _FakeFeedbackRepository implements FeedbackRepository {
   Future<int> countToday(String ownerEmail, {DateTime? now}) async => 0;
 
   @override
+  Future<FeedbackEntry?> getFeedbackById(int id) async => null;
+
+  @override
   Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async => const [];
 
   @override

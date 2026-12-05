@@ -132,15 +132,15 @@ void main() {
       routes: [
         GoRoute(
           path: RouteNames.userDetails,
-          builder: (_, __) => const UserDetailsScreen(),
+          builder: (_, _) => const UserDetailsScreen(),
         ),
         GoRoute(
           path: RouteNames.bugDescription,
-          builder: (_, __) => const BugDescriptionScreen(),
+          builder: (_, _) => const BugDescriptionScreen(),
         ),
         GoRoute(
           path: RouteNames.media,
-          builder: (_, __) => const MediaCollectionScreen(),
+          builder: (_, _) => const MediaCollectionScreen(),
         ),
         GoRoute(
           path: RouteNames.thankYou,
@@ -153,8 +153,8 @@ void main() {
     );
 
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: formBloc,
+      BlocProvider(
+        create: (_) => formBloc,
         child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
@@ -185,11 +185,11 @@ void main() {
     expect(find.textContaining('Saved #1 for Alex Morgan'), findsOneWidget);
 
     await tester.tap(find.text('Submit another report now'));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Tell us who is reporting'), findsOneWidget);
 
+    await tester.pumpWidget(const SizedBox.shrink());
     router.dispose();
-    await formBloc.close();
   });
 }

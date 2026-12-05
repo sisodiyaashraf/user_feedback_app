@@ -31,7 +31,9 @@ class UserDetailsScreen extends StatelessWidget {
         listenWhen: (prev, curr) =>
             curr.userDetailsValidTick > prev.userDetailsValidTick,
         listener: (context, state) {
-          if (!context.mounted) return;
+          if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+            return;
+          }
           AppLogger.nav('-> ${RouteNames.bugDescription}');
           context.push(RouteNames.bugDescription);
         },

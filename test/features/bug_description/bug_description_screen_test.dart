@@ -28,6 +28,8 @@ class _FakeRepo implements FeedbackRepository {
   @override
   Future<int> countToday(String ownerEmail, {DateTime? now}) async => 0;
   @override
+  Future<FeedbackEntry?> getFeedbackById(int id) async => null;
+  @override
   Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async => const [];
   @override
   Future<int> insertFeedback(FeedbackEntry entry, {List<MediaItem> mediaItems = const []}) async => 1;

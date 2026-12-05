@@ -97,11 +97,11 @@ void main() {
       routes: [
         GoRoute(
           path: RouteNames.userDetails,
-          builder: (_, __) => const UserDetailsScreen(),
+          builder: (_, _) => const UserDetailsScreen(),
         ),
         GoRoute(
           path: RouteNames.media,
-          builder: (_, __) => const MediaCollectionScreen(),
+          builder: (_, _) => const MediaCollectionScreen(),
         ),
         GoRoute(
           path: RouteNames.thankYou,
@@ -114,15 +114,16 @@ void main() {
     );
 
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: formBloc,
+      BlocProvider(
+        create: (_) => formBloc,
         child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
 
     for (var i = 1; i <= 10; i++) {
       router.go(RouteNames.media);
-      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
       formBloc
         ..add(UserNameChanged('User $i'))
@@ -134,19 +135,21 @@ void main() {
         ..add(const FeedbackSubmitted());
 
       await tester.pump(const Duration(milliseconds: 50));
-      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Thank you!'), findsOneWidget, reason: 'Failed on iteration $i');
       expect(find.textContaining('Saved #$i for User $i'), findsOneWidget);
 
       await tester.tap(find.text('Submit another report now'));
-      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Tell us who is reporting'), findsOneWidget);
     }
 
     expect(repo.entries.length, 10);
+    await tester.pumpWidget(const SizedBox.shrink());
     router.dispose();
-    await formBloc.close();
   });
 
   test('DB failure preserves data and subsequent retry succeeds', () async {

@@ -30,30 +30,23 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     on<UserEmailChanged>((e, emit) => emit(state.copyWith(
         userEmail: e.value, errors: state.errors.copyWith(clearEmail: true))));
     on<UserContactChanged>((e, emit) => emit(state.copyWith(
-        userContact: e.value,
-        errors: state.errors.copyWith(clearContact: true))));
-    on<CategorySelected>((e, emit) {
-      AppLogger.form('CategorySelected=${e.value}');
-      emit(state.copyWith(
-        category: e.value,
-        errors: state.errors.copyWith(clearCategory: true),
-      ));
-    });
+        userContact: e.value, errors: state.errors.copyWith(clearContact: true))));
+    on<CategorySelected>((e, emit) => emit(state.copyWith(
+        category: e.value, errors: state.errors.copyWith(clearCategory: true))));
     on<BugTitleChanged>((e, emit) => emit(state.copyWith(
         bugTitle: e.value, errors: state.errors.copyWith(clearBugTitle: true))));
     on<BugDescriptionChanged>((e, emit) => emit(state.copyWith(
-        description: e.value,
-        errors: state.errors.copyWith(clearDescription: true))));
+        description: e.value, errors: state.errors.copyWith(clearDescription: true))));
     on<MediaPickRequested>(_onMediaPickRequested);
     on<MediaAdded>((e, emit) {
-      if (!state.canAddMoreMedia) return;
-      emit(state.copyWith(
-          mediaItems: [...state.mediaItems, e.item], clearMediaPickError: true));
+      if (state.canAddMoreMedia) {
+        emit(state.copyWith(
+            mediaItems: [...state.mediaItems, e.item], clearMediaPickError: true));
+      }
     });
     on<MediaRemoved>((e, emit) {
       if (e.index < 0 || e.index >= state.mediaItems.length) return;
       final next = List<MediaItem>.from(state.mediaItems)..removeAt(e.index);
-      AppLogger.media('removed index=${e.index} remaining=${next.length}');
       emit(state.copyWith(mediaItems: next, clearMediaPickError: true));
     });
     on<UserDetailsSubmitted>(_onUserDetailsSubmitted);
@@ -68,14 +61,13 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   final MediaService _mediaService;
 
   Future<void> _onStarted(FeedbackFormStarted event, Emitter<FeedbackFormState> emit) async {
-    final model = state.deviceModel.isNotEmpty
-        ? state.deviceModel
-        : await _deviceService.getDeviceModel();
-    final count = await loadTodayCountForOwner(
+    emit(await loadInitialOrResetState(
+      current: state,
+      deviceService: _deviceService,
       authService: _authService,
       feedbackRepository: _feedbackRepository,
-    );
-    emit(state.copyWith(deviceModel: model, entriesToday: count));
+      resetFields: false,
+    ));
   }
 
   Future<void> _onMediaPickRequested(
@@ -172,18 +164,12 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
       AppLogger.form('FeedbackFormReset ignored while submitting');
       return;
     }
-    final model = state.deviceModel.isNotEmpty
-        ? state.deviceModel
-        : await _deviceService.getDeviceModel();
-    final count = await loadTodayCountForOwner(
+    emit(await loadInitialOrResetState(
+      current: state,
+      deviceService: _deviceService,
       authService: _authService,
       feedbackRepository: _feedbackRepository,
-    );
-    AppLogger.form('FeedbackFormReset entriesToday=$count');
-    emit(FeedbackFormState(
-      deviceModel: model,
-      entriesToday: count,
-      attemptCount: state.attemptCount,
+      resetFields: true,
     ));
   }
 }

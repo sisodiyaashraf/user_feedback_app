@@ -32,7 +32,9 @@ class MediaCollectionScreen extends StatelessWidget {
           (prev.mediaPickError != curr.mediaPickError &&
               curr.mediaPickError != null),
       listener: (context, state) {
-        if (!context.mounted) return;
+        if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          return;
+        }
         final status = state.submissionStatus;
         if (status is SubmissionSuccess) {
           HapticFeedback.mediumImpact();

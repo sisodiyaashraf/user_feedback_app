@@ -96,6 +96,14 @@ void main() {
       expect(bloc.state.mediaItems, hasLength(5));
 
       mediaService.shouldFailOnSave = true;
+      final failFuture = expectLater(
+        bloc.stream,
+        emitsThrough(isA<FeedbackFormState>().having(
+          (s) => s.submissionStatus,
+          'submissionStatus',
+          isA<SubmissionFailure>(),
+        )),
+      );
       bloc
         ..add(const UserNameChanged('Alex Morgan'))
         ..add(const UserEmailChanged('alex@example.com'))
@@ -104,14 +112,22 @@ void main() {
         ..add(const BugTitleChanged('Save crash'))
         ..add(const BugDescriptionChanged('Fails on tap save button'))
         ..add(const FeedbackSubmitted());
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await failFuture;
 
       expect(bloc.state.submissionStatus, isA<SubmissionFailure>());
       expect(await repository.countAll('owner@example.com'), 0);
 
       mediaService.shouldFailOnSave = false;
+      final successFuture = expectLater(
+        bloc.stream,
+        emitsThrough(isA<FeedbackFormState>().having(
+          (s) => s.submissionStatus,
+          'submissionStatus',
+          isA<SubmissionSuccess>(),
+        )),
+      );
       bloc.add(const FeedbackSubmitted());
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await successFuture;
 
       expect(bloc.state.submissionStatus, isA<SubmissionSuccess>());
       final saved = await repository.getAllFeedback('owner@example.com');
