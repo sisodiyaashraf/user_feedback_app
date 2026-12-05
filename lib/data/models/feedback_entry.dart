@@ -7,6 +7,7 @@ class FeedbackEntry extends Equatable {
     required this.userName,
     required this.userEmail,
     required this.userContact,
+    this.category,
     required this.bugTitle,
     required this.description,
     required this.deviceModel,
@@ -19,6 +20,7 @@ class FeedbackEntry extends Equatable {
   final String userName;
   final String userEmail;
   final String userContact;
+  final String? category;
   final String bugTitle;
   final String description;
   final String deviceModel;
@@ -31,6 +33,7 @@ class FeedbackEntry extends Equatable {
     'user_name': userName,
     'user_email': userEmail,
     'user_contact': userContact,
+    'category': category,
     'bug_title': bugTitle,
     'description': description,
     'device_model': deviceModel,
@@ -47,6 +50,7 @@ class FeedbackEntry extends Equatable {
       userName: map['user_name'] as String? ?? '',
       userEmail: map['user_email'] as String? ?? '',
       userContact: map['user_contact'] as String? ?? '',
+      category: map['category'] as String?,
       bugTitle: map['bug_title'] as String? ?? '',
       description: map['description'] as String? ?? '',
       deviceModel: map['device_model'] as String? ?? '',
@@ -63,6 +67,7 @@ class FeedbackEntry extends Equatable {
     String? userName,
     String? userEmail,
     String? userContact,
+    String? category,
     String? bugTitle,
     String? description,
     String? deviceModel,
@@ -75,6 +80,7 @@ class FeedbackEntry extends Equatable {
       userName: userName ?? this.userName,
       userEmail: userEmail ?? this.userEmail,
       userContact: userContact ?? this.userContact,
+      category: category ?? this.category,
       bugTitle: bugTitle ?? this.bugTitle,
       description: description ?? this.description,
       deviceModel: deviceModel ?? this.deviceModel,
@@ -85,15 +91,7 @@ class FeedbackEntry extends Equatable {
 
   @override
   List<Object?> get props => [
-    id,
-    ownerEmail,
-    userName,
-    userEmail,
-    userContact,
-    bugTitle,
-    description,
-    deviceModel,
-    mediaPaths,
-    createdAt,
+    id, ownerEmail, userName, userEmail, userContact, category,
+    bugTitle, description, deviceModel, mediaPaths, createdAt,
   ];
 }

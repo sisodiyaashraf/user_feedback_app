@@ -2,8 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/utils/validators.dart';
 import '../../../data/models/media_item.dart';
+import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
-import '../../../data/services/database_service.dart';
 import '../../../data/services/device_service.dart';
 import '../../../data/services/media_service.dart';
 import 'feedback_form_event.dart';
@@ -13,18 +13,15 @@ import 'feedback_submission_helper.dart';
 class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   FeedbackFormBloc({
     required DeviceService deviceService,
-    required DatabaseService databaseService,
+    required FeedbackRepository feedbackRepository,
     required AuthService authService,
     required MediaService mediaService,
   }) : _deviceService = deviceService,
-       _databaseService = databaseService,
+       _feedbackRepository = feedbackRepository,
        _authService = authService,
        _mediaService = mediaService,
        super(const FeedbackFormState()) {
-    on<FeedbackFormStarted>(
-      (_, emit) async =>
-          emit(state.copyWith(deviceModel: await _deviceService.getDeviceModel())),
-    );
+    on<FeedbackFormStarted>(_onStarted);
     on<UserNameChanged>((e, emit) => emit(state.copyWith(
         userName: e.value, errors: state.errors.copyWith(clearName: true))));
     on<UserEmailChanged>((e, emit) => emit(state.copyWith(
@@ -48,9 +45,20 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   }
 
   final DeviceService _deviceService;
-  final DatabaseService _databaseService;
+  final FeedbackRepository _feedbackRepository;
   final AuthService _authService;
   final MediaService _mediaService;
+
+  Future<void> _onStarted(
+    FeedbackFormStarted event,
+    Emitter<FeedbackFormState> emit,
+  ) async {
+    final model = state.deviceModel.isNotEmpty
+        ? state.deviceModel
+        : await _deviceService.getDeviceModel();
+    final count = await _loadTodayCount();
+    emit(state.copyWith(deviceModel: model, entriesToday: count));
+  }
 
   Future<void> _onMediaPickRequested(
     MediaPickRequested event,
@@ -145,7 +153,7 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
         mediaService: _mediaService,
         deviceService: _deviceService,
         authService: _authService,
-        databaseService: _databaseService,
+        feedbackRepository: _feedbackRepository,
       );
       emit(state.copyWith(
         mediaItems: result.savedMedia,
@@ -167,6 +175,17 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     final model = state.deviceModel.isNotEmpty
         ? state.deviceModel
         : await _deviceService.getDeviceModel();
-    emit(FeedbackFormState(deviceModel: model));
+    final count = await _loadTodayCount();
+    emit(FeedbackFormState(deviceModel: model, entriesToday: count));
+  }
+
+  Future<int> _loadTodayCount() async {
+    final ownerEmail = _authService.currentUserEmail;
+    if (ownerEmail == null || ownerEmail.isEmpty) return 0;
+    try {
+      return await _feedbackRepository.countToday(ownerEmail);
+    } catch (_) {
+      return 0;
+    }
   }
 }

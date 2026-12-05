@@ -43,8 +43,19 @@ class DatabaseService {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < newVersion) {
-      // Versioned schema migrations go here for future database versions.
+    if (oldVersion < 2) {
+      final columns = await db.rawQuery(
+        'PRAGMA table_info(${DbConstants.feedbackTable})',
+      );
+      final hasCategory = columns.any(
+        (col) => col['name'] == DbConstants.colCategory,
+      );
+      if (!hasCategory) {
+        await db.execute(
+          'ALTER TABLE ${DbConstants.feedbackTable} '
+          'ADD COLUMN ${DbConstants.colCategory} TEXT',
+        );
+      }
     }
   }
 
@@ -75,24 +86,35 @@ class DatabaseService {
     });
   }
 
-  Future<List<FeedbackEntry>> getAllFeedback() async {
+  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async {
     final db = await database;
     final rows = await db.query(
       DbConstants.feedbackTable,
+      where: '${DbConstants.colOwnerEmail} = ?',
+      whereArgs: [ownerEmail],
       orderBy: '${DbConstants.colCreatedAt} DESC, ${DbConstants.colId} DESC',
     );
-    final mediaRows = await db.query(
-      DbConstants.mediaTable,
-      orderBy: '${DbConstants.colId} ASC',
-    );
+    if (rows.isEmpty) return const [];
+
     final mediaByFeedback = <int, List<String>>{};
-    for (final row in mediaRows) {
-      final item = MediaItem.fromMap(row);
-      final feedbackId = item.feedbackId;
-      if (feedbackId != null) {
-        mediaByFeedback.putIfAbsent(feedbackId, () => []).add(item.uri);
+    final feedbackIds = rows.map((r) => r[DbConstants.colId]).whereType<int>().toList();
+    if (feedbackIds.isNotEmpty) {
+      final placeholders = List.filled(feedbackIds.length, '?').join(',');
+      final mediaRows = await db.query(
+        DbConstants.mediaTable,
+        where: '${DbConstants.colFeedbackId} IN ($placeholders)',
+        whereArgs: feedbackIds,
+        orderBy: '${DbConstants.colId} ASC',
+      );
+      for (final row in mediaRows) {
+        final item = MediaItem.fromMap(row);
+        final fid = item.feedbackId;
+        if (fid != null) {
+          mediaByFeedback.putIfAbsent(fid, () => []).add(item.uri);
+        }
       }
     }
+
     return rows.map((row) {
       final id = row[DbConstants.colId] as int?;
       return FeedbackEntry.fromMap(
@@ -113,10 +135,27 @@ class DatabaseService {
     return rows.map(MediaItem.fromMap).toList();
   }
 
-  Future<int> getCount() async {
+  Future<int> countAll(String ownerEmail) async {
     final db = await database;
     final result = await db.rawQuery(
-      'SELECT COUNT(*) FROM ${DbConstants.feedbackTable}',
+      'SELECT COUNT(*) FROM ${DbConstants.feedbackTable} '
+      'WHERE ${DbConstants.colOwnerEmail} = ?',
+      [ownerEmail],
+    );
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  Future<int> countToday(String ownerEmail, {DateTime? now}) async {
+    final db = await database;
+    final current = now ?? DateTime.now();
+    final startOfDay = DateTime(current.year, current.month, current.day);
+    final nextDay = startOfDay.add(const Duration(days: 1));
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) FROM ${DbConstants.feedbackTable} '
+      'WHERE ${DbConstants.colOwnerEmail} = ? '
+      'AND ${DbConstants.colCreatedAt} >= ? '
+      'AND ${DbConstants.colCreatedAt} < ?',
+      [ownerEmail, startOfDay.toIso8601String(), nextDay.toIso8601String()],
     );
     return Sqflite.firstIntValue(result) ?? 0;
   }
@@ -130,9 +169,6 @@ class DatabaseService {
     final lower = path.toLowerCase();
     const videoExts = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
     final isVideo = videoExts.any(lower.endsWith);
-    return MediaItem(
-      uri: path,
-      type: isVideo ? MediaType.video : MediaType.image,
-    );
+    return MediaItem(uri: path, type: isVideo ? MediaType.video : MediaType.image);
   }
 }

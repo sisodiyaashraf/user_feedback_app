@@ -13,6 +13,7 @@ final class FeedbackFormState extends Equatable {
     this.bugTitle = '',
     this.description = '',
     this.deviceModel = '',
+    this.entriesToday = 0,
     this.mediaItems = const [],
     this.errors = const FeedbackFormErrors(),
     this.userDetailsValidTick = 0,
@@ -32,6 +33,7 @@ final class FeedbackFormState extends Equatable {
   final String bugTitle;
   final String description;
   final String deviceModel;
+  final int entriesToday;
   final List<MediaItem> mediaItems;
   final FeedbackFormErrors errors;
   final int userDetailsValidTick;
@@ -51,6 +53,7 @@ final class FeedbackFormState extends Equatable {
     String? bugTitle,
     String? description,
     String? deviceModel,
+    int? entriesToday,
     List<MediaItem>? mediaItems,
     FeedbackFormErrors? errors,
     int? userDetailsValidTick,
@@ -70,6 +73,7 @@ final class FeedbackFormState extends Equatable {
       bugTitle: bugTitle ?? this.bugTitle,
       description: description ?? this.description,
       deviceModel: deviceModel ?? this.deviceModel,
+      entriesToday: entriesToday ?? this.entriesToday,
       mediaItems: List<MediaItem>.unmodifiable(mediaItems ?? this.mediaItems),
       errors: errors ?? this.errors,
       userDetailsValidTick: userDetailsValidTick ?? this.userDetailsValidTick,
@@ -89,8 +93,8 @@ final class FeedbackFormState extends Equatable {
   @override
   List<Object?> get props => [
     userName, userEmail, userContact, bugTitle, description, deviceModel,
-    mediaItems, errors, userDetailsValidTick, bugDescriptionValidTick,
-    mediaPickError, isPickingMedia, submissionStatus, submissionError,
-    lastSavedFeedbackId,
+    entriesToday, mediaItems, errors, userDetailsValidTick,
+    bugDescriptionValidTick, mediaPickError, isPickingMedia, submissionStatus,
+    submissionError, lastSavedFeedbackId,
   ];
 }

@@ -1,7 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../data/repositories/feedback_repository.dart';
+import '../../../data/services/auth_service.dart';
 import '../../../data/services/biometric_service.dart';
-import '../../../data/services/database_service.dart';
 import '../../../data/services/export_service.dart';
 import 'export_event.dart';
 import 'export_state.dart';
@@ -9,26 +10,34 @@ import 'export_state.dart';
 class ExportBloc extends Bloc<ExportEvent, ExportState> {
   ExportBloc({
     required BiometricService biometricService,
-    required DatabaseService databaseService,
+    required FeedbackRepository feedbackRepository,
     required ExportService exportService,
+    required AuthService authService,
   }) : _biometricService = biometricService,
-       _databaseService = databaseService,
+       _feedbackRepository = feedbackRepository,
        _exportService = exportService,
+       _authService = authService,
        super(const ExportIdle()) {
     on<ExportStarted>(_onStarted);
     on<ExportRequested>(_onExportRequested);
   }
 
   final BiometricService _biometricService;
-  final DatabaseService _databaseService;
+  final FeedbackRepository _feedbackRepository;
   final ExportService _exportService;
+  final AuthService _authService;
 
   Future<void> _onStarted(
     ExportStarted event,
     Emitter<ExportState> emit,
   ) async {
+    final ownerEmail = _authService.currentUserEmail;
+    if (ownerEmail == null || ownerEmail.isEmpty) {
+      emit(const ExportIdle());
+      return;
+    }
     try {
-      final count = await _databaseService.getCount();
+      final count = await _feedbackRepository.countAll(ownerEmail);
       emit(ExportIdle(entryCount: count));
     } catch (_) {
       emit(const ExportIdle());
@@ -39,6 +48,23 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
     ExportRequested event,
     Emitter<ExportState> emit,
   ) async {
+    final ownerEmail = _authService.currentUserEmail;
+    if (ownerEmail == null || ownerEmail.isEmpty) {
+      emit(const ExportFailure('Sign in as the device owner to export feedback.'));
+      return;
+    }
+
+    try {
+      final count = await _feedbackRepository.countAll(ownerEmail);
+      if (count == 0) {
+        emit(const ExportEmpty());
+        return;
+      }
+    } catch (_) {
+      emit(const ExportFailure('Unable to check stored feedback entries.'));
+      return;
+    }
+
     emit(const ExportAuthenticating());
 
     final authResult = await _biometricService.authenticate();
@@ -52,7 +78,7 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
     emit(const ExportInProgress());
 
     try {
-      final entries = await _databaseService.getAllFeedback();
+      final entries = await _feedbackRepository.getAllFeedback(ownerEmail);
       if (entries.isEmpty) {
         emit(const ExportEmpty());
         return;

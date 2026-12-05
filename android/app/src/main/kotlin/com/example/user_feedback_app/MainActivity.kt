@@ -1,6 +1,7 @@
 package com.example.user_feedback_app
 
 import android.content.ContentValues
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -47,9 +48,13 @@ class MainActivity : FlutterFragmentActivity() {
                 val saved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     saveWithMediaStore(fileName, mimeType, sourcePath, bytes, subFolder)
                 } else {
-                    saveLegacyFallback(fileName, sourcePath, bytes, subFolder)
+                    saveLegacyDownloads(fileName, mimeType, sourcePath, bytes, subFolder)
                 }
                 runOnUiThread { result.success(saved) }
+            } catch (e: SecurityException) {
+                runOnUiThread {
+                    result.error("permission_denied", e.message ?: "Storage permission denied", null)
+                }
             } catch (e: Exception) {
                 runOnUiThread {
                     result.error("save_failed", e.message ?: "Unable to save file", null)
@@ -107,13 +112,22 @@ class MainActivity : FlutterFragmentActivity() {
         )
     }
 
-    private fun saveLegacyFallback(
+    @Suppress("DEPRECATION")
+    private fun saveLegacyDownloads(
         fileName: String,
+        mimeType: String,
         sourcePath: String?,
         bytes: ByteArray?,
         subFolder: String
     ): Map<String, String> {
-        val baseDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        val publicDownloads = Environment.getExternalStoragePublicDirectory(
+            Environment.DIRECTORY_DOWNLOADS
+        )
+        val baseDir = if (publicDownloads != null && (publicDownloads.exists() || publicDownloads.mkdirs())) {
+            publicDownloads
+        } else {
+            getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+        }
         val targetDir = if (subFolder.isNotEmpty()) File(baseDir, subFolder) else baseDir
         if (!targetDir.exists()) targetDir.mkdirs()
 
@@ -127,6 +141,13 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+
+        MediaScannerConnection.scanFile(
+            applicationContext,
+            arrayOf(targetFile.absolutePath),
+            arrayOf(mimeType),
+            null
+        )
 
         return mapOf(
             "uri" to Uri.fromFile(targetFile).toString(),

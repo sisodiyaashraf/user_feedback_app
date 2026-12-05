@@ -37,9 +37,12 @@ class UserDetailsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Tell us who is reporting',
-                style: theme.textTheme.headlineSmall,
-              ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.08, end: 0),
+                    'Tell us who is reporting',
+                    style: theme.textTheme.headlineSmall,
+                  )
+                  .animate()
+                  .fadeIn(duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0),
               const SizedBox(height: AppSpacing.xxs),
               Text(
                     'Enter the user’s contact details so the team can follow up.',
@@ -50,11 +53,20 @@ class UserDetailsScreen extends StatelessWidget {
                   .slideY(begin: 0.08, end: 0),
               const SizedBox(height: AppSpacing.sm),
               BlocBuilder<FeedbackFormBloc, FeedbackFormState>(
-                buildWhen: (prev, curr) => prev.deviceModel != curr.deviceModel,
+                buildWhen: (prev, curr) =>
+                    prev.deviceModel != curr.deviceModel ||
+                    prev.entriesToday != curr.entriesToday,
                 builder: (context, state) {
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: DeviceInfoChip(deviceModel: state.deviceModel),
+                  return Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      DeviceInfoChip(deviceModel: state.deviceModel),
+                      DeviceInfoChip(
+                        deviceModel: 'Entries today: ${state.entriesToday}',
+                        icon: Icons.today_rounded,
+                      ),
+                    ],
                   );
                 },
               ).animate().fadeIn(delay: 120.ms, duration: 300.ms),

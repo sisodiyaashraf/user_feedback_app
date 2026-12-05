@@ -32,16 +32,18 @@ class MediaService {
     return MediaItem(uri: file.path, type: MediaType.video);
   }
 
-  Future<MediaItem> saveToPublicDownloads(MediaItem item) async {
+  Future<MediaItem> saveToPublicDownloads(
+    MediaItem item, {
+    int index = 0,
+  }) async {
     if (item.uri.startsWith('content://')) {
       return item;
     }
     final ext = p.extension(item.uri).toLowerCase();
     final fallbackExt = item.type == MediaType.image ? '.jpg' : '.mp4';
     final safeExt = ext.isNotEmpty ? ext : fallbackExt;
-    final timestamp = DateTime.now().microsecondsSinceEpoch;
-    final prefix = item.type == MediaType.image ? 'IMG' : 'VID';
-    final fileName = '${prefix}_$timestamp$safeExt';
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final fileName = 'feedback_${timestamp}_$index$safeExt';
 
     final saved = await _mediaStore.saveToDownloads(
       fileName: fileName,
@@ -50,8 +52,7 @@ class MediaService {
       subFolder: _mediaSubFolder,
     );
 
-    final resolvedUri =
-        saved.uri.isNotEmpty ? saved.uri : saved.displayPath;
+    final resolvedUri = saved.uri.isNotEmpty ? saved.uri : saved.displayPath;
     return MediaItem(uri: resolvedUri, type: item.type);
   }
 

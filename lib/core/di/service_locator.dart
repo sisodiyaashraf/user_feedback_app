@@ -1,5 +1,7 @@
 import 'package:get_it/get_it.dart';
 
+import '../../data/repositories/feedback_repository.dart';
+import '../../data/repositories/sqlite_feedback_repository.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/biometric_service.dart';
 import '../../data/services/database_service.dart';
@@ -19,6 +21,9 @@ Future<void> setupServiceLocator() async {
     ..registerLazySingleton<MediaStoreChannel>(MediaStoreChannel.new)
     ..registerLazySingleton<AuthService>(AuthService.new)
     ..registerLazySingleton<DatabaseService>(DatabaseService.new)
+    ..registerLazySingleton<FeedbackRepository>(
+      () => SqliteFeedbackRepository(databaseService: sl<DatabaseService>()),
+    )
     ..registerLazySingleton<MediaService>(
       () => MediaService(mediaStoreChannel: sl<MediaStoreChannel>()),
     )
@@ -33,7 +38,7 @@ Future<void> setupServiceLocator() async {
     ..registerFactory<FeedbackFormBloc>(
       () => FeedbackFormBloc(
         deviceService: sl<DeviceService>(),
-        databaseService: sl<DatabaseService>(),
+        feedbackRepository: sl<FeedbackRepository>(),
         authService: sl<AuthService>(),
         mediaService: sl<MediaService>(),
       ),
@@ -42,8 +47,9 @@ Future<void> setupServiceLocator() async {
     ..registerFactory<ExportBloc>(
       () => ExportBloc(
         biometricService: sl<BiometricService>(),
-        databaseService: sl<DatabaseService>(),
+        feedbackRepository: sl<FeedbackRepository>(),
         exportService: sl<ExportService>(),
+        authService: sl<AuthService>(),
       ),
     );
 }

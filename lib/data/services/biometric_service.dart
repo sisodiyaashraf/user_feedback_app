@@ -11,7 +11,7 @@ class BiometricService {
   Future<bool> isDeviceSupported() => _localAuth.isDeviceSupported();
 
   Future<BiometricAuthResult> authenticate({
-    String reason = 'Verify your identity to export feedback data',
+    String reason = 'Verify it is you to export feedback',
   }) async {
     try {
       final supported = await _localAuth.isDeviceSupported();

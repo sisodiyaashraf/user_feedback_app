@@ -3,9 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_spacing.dart';
 
 class DeviceInfoChip extends StatelessWidget {
-  const DeviceInfoChip({super.key, required this.deviceModel});
+  const DeviceInfoChip({
+    super.key,
+    required this.deviceModel,
+    this.icon = Icons.smartphone_rounded,
+  });
 
   final String deviceModel;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +33,7 @@ class DeviceInfoChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.smartphone_rounded, size: 16, color: colors.primary),
+          Icon(icon, size: 16, color: colors.primary),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(

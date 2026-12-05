@@ -1,6 +1,6 @@
 abstract final class DbConstants {
   static const String databaseName = 'user_feedback.db';
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
 
   static const String feedbackTable = 'feedback';
   static const String mediaTable = 'media';
@@ -10,6 +10,7 @@ abstract final class DbConstants {
   static const String colUserName = 'user_name';
   static const String colUserEmail = 'user_email';
   static const String colUserContact = 'user_contact';
+  static const String colCategory = 'category';
   static const String colBugTitle = 'bug_title';
   static const String colDescription = 'description';
   static const String colDeviceModel = 'device_model';
@@ -26,6 +27,7 @@ abstract final class DbConstants {
       $colUserName TEXT NOT NULL,
       $colUserEmail TEXT NOT NULL,
       $colUserContact TEXT NOT NULL,
+      $colCategory TEXT,
       $colBugTitle TEXT NOT NULL,
       $colDescription TEXT NOT NULL,
       $colDeviceModel TEXT NOT NULL,

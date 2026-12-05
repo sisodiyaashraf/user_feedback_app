@@ -11,13 +11,14 @@ class ExportService {
   ExportService({MediaStoreChannel? mediaStoreChannel})
     : _mediaStore = mediaStoreChannel ?? MediaStoreChannel();
 
+  static const String exportSubFolder = 'UserFeedback';
+
   static const List<String> csvHeaders = [
     'Device Owner',
     'User Details',
     'Bug/Issue',
     'User Device',
-    'Description',
-    'Media Links',
+    'Description and Media Links',
   ];
 
   final MediaStoreChannel _mediaStore;
@@ -29,10 +30,9 @@ class ExportService {
         [
           entry.ownerEmail,
           _formatUserDetails(entry),
-          entry.bugTitle,
+          _formatBugIssue(entry),
           entry.deviceModel,
-          entry.description,
-          entry.mediaPaths.join(' | '),
+          _formatDescriptionAndMedia(entry),
         ],
     ];
     return csv.encode(rows);
@@ -46,26 +46,39 @@ class ExportService {
     final formattedTime = DateFormat('yyyyMMdd_HHmmss').format(now);
     final fileName = 'feedback_export_$formattedTime.csv';
     final csvContent = buildCsv(entries);
-    // Prepend UTF-8 BOM so Microsoft Excel and Google Sheets both decode UTF-8 cleanly.
+    // Prepend UTF-8 BOM so Microsoft Excel and Google Sheets decode UTF-8 cleanly.
     final bytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(csvContent)]);
 
     final saved = await _mediaStore.saveToDownloads(
       fileName: fileName,
       mimeType: 'text/csv',
       bytes: bytes,
+      subFolder: exportSubFolder,
     );
 
     return saved.displayPath.isNotEmpty ? saved.displayPath : saved.uri;
   }
 
   String _formatUserDetails(FeedbackEntry entry) {
-    final contactParts = [
+    return [
+      entry.userName.trim(),
       entry.userEmail.trim(),
       entry.userContact.trim(),
-    ].where((part) => part.isNotEmpty).join(', ');
-    if (contactParts.isEmpty) {
-      return entry.userName.trim();
+    ].where((part) => part.isNotEmpty).join(' | ');
+  }
+
+  String _formatBugIssue(FeedbackEntry entry) {
+    final category = entry.category?.trim();
+    if (category != null && category.isNotEmpty) {
+      return '[$category] ${entry.bugTitle}';
     }
-    return '${entry.userName.trim()} ($contactParts)';
+    return entry.bugTitle;
+  }
+
+  String _formatDescriptionAndMedia(FeedbackEntry entry) {
+    return [
+      if (entry.description.isNotEmpty) entry.description,
+      ...entry.mediaPaths,
+    ].join(' | ');
   }
 }

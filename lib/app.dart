@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'data/services/auth_service.dart';
 import 'features/auth/bloc/auth_bloc.dart';
 import 'features/auth/bloc/auth_event.dart';
+import 'features/auth/bloc/auth_state.dart';
 import 'features/feedback_form/bloc/feedback_form_bloc.dart';
 import 'features/feedback_form/bloc/feedback_form_event.dart';
 
@@ -38,13 +39,19 @@ class _UserFeedbackAppState extends State<UserFeedbackApp> {
               sl<FeedbackFormBloc>()..add(const FeedbackFormStarted()),
         ),
       ],
-      child: MaterialApp.router(
-        title: 'User Feedback',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        routerConfig: _appRouter.router,
+      child: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (prev, curr) => curr is Authenticated || curr is Unauthenticated,
+        listener: (context, state) {
+          context.read<FeedbackFormBloc>().add(const FeedbackFormReset());
+        },
+        child: MaterialApp.router(
+          title: 'User Feedback',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.system,
+          routerConfig: _appRouter.router,
+        ),
       ),
     );
   }

@@ -21,6 +21,8 @@ class AuthService {
 
   User? get currentUser => _auth?.currentUser;
 
+  String? get currentUserEmail => _auth?.currentUser?.email;
+
   Stream<User?> get authStateChanges =>
       _auth?.authStateChanges() ?? const Stream<User?>.empty();
 
@@ -54,9 +56,8 @@ class AuthService {
   }
 
   Future<void> signOut() async {
-    if (_googleInitialized) {
-      await GoogleSignIn.instance.signOut();
-    }
+    await _ensureGoogleInitialized();
+    await GoogleSignIn.instance.signOut();
     await _auth?.signOut();
   }
 

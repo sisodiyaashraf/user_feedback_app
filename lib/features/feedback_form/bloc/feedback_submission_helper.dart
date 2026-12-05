@@ -2,8 +2,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../data/models/feedback_entry.dart';
 import '../../../data/models/media_item.dart';
+import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
-import '../../../data/services/database_service.dart';
 import '../../../data/services/device_service.dart';
 import '../../../data/services/media_service.dart';
 import 'feedback_form_event.dart';
@@ -32,17 +32,24 @@ Future<FeedbackSaveResult> persistFeedbackForm({
   required MediaService mediaService,
   required DeviceService deviceService,
   required AuthService authService,
-  required DatabaseService databaseService,
+  required FeedbackRepository feedbackRepository,
 }) async {
+  final ownerEmail = authService.currentUserEmail;
+  if (ownerEmail == null || ownerEmail.isEmpty) {
+    throw StateError('Device owner must be signed in to submit feedback.');
+  }
+
   final savedMedia = <MediaItem>[];
-  for (final item in state.mediaItems) {
-    savedMedia.add(await mediaService.saveToPublicDownloads(item));
+  for (var i = 0; i < state.mediaItems.length; i++) {
+    savedMedia.add(
+      await mediaService.saveToPublicDownloads(state.mediaItems[i], index: i),
+    );
   }
   final device = state.deviceModel.isNotEmpty
       ? state.deviceModel
       : await deviceService.getDeviceModel();
   final entry = FeedbackEntry(
-    ownerEmail: authService.currentUser?.email ?? 'unknown@owner',
+    ownerEmail: ownerEmail,
     userName: state.userName.trim(),
     userEmail: state.userEmail.trim(),
     userContact: state.userContact.trim(),
@@ -52,7 +59,7 @@ Future<FeedbackSaveResult> persistFeedbackForm({
     mediaPaths: savedMedia.map((item) => item.uri).toList(),
     createdAt: DateTime.now(),
   );
-  final id = await databaseService.insertFeedback(
+  final id = await feedbackRepository.insertFeedback(
     entry,
     mediaItems: savedMedia,
   );
