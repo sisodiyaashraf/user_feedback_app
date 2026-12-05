@@ -36,8 +36,18 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
         description: e.value,
         errors: state.errors.copyWith(clearDescription: true))));
     on<MediaPickRequested>(_onMediaPickRequested);
-    on<MediaAdded>(_onMediaAdded);
-    on<MediaRemoved>(_onMediaRemoved);
+    on<MediaAdded>((e, emit) {
+      if (!state.canAddMoreMedia) return;
+      emit(state.copyWith(
+        mediaItems: [...state.mediaItems, e.item], clearMediaPickError: true));
+    });
+    on<MediaRemoved>((e, emit) {
+      if (e.index < 0 || e.index >= state.mediaItems.length) return;
+      emit(state.copyWith(
+        mediaItems: List<MediaItem>.from(state.mediaItems)..removeAt(e.index),
+        clearMediaPickError: true,
+      ));
+    });
     on<UserDetailsSubmitted>(_onUserDetailsSubmitted);
     on<BugDescriptionSubmitted>(_onBugDescriptionSubmitted);
     on<FeedbackSubmitted>(_onFeedbackSubmitted);
@@ -91,22 +101,6 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
         mediaPickError: 'Could not access media. Check permissions and try again.',
       ));
     }
-  }
-
-  void _onMediaAdded(MediaAdded event, Emitter<FeedbackFormState> emit) {
-    if (!state.canAddMoreMedia) return;
-    emit(state.copyWith(
-      mediaItems: List<MediaItem>.from(state.mediaItems)..add(event.item),
-      clearMediaPickError: true,
-    ));
-  }
-
-  void _onMediaRemoved(MediaRemoved event, Emitter<FeedbackFormState> emit) {
-    if (event.index < 0 || event.index >= state.mediaItems.length) return;
-    emit(state.copyWith(
-      mediaItems: List<MediaItem>.from(state.mediaItems)..removeAt(event.index),
-      clearMediaPickError: true,
-    ));
   }
 
   void _onUserDetailsSubmitted(
