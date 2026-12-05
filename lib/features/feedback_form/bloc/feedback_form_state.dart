@@ -1,9 +1,57 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../data/models/media_item.dart';
+import '../../../data/models/submission_summary.dart';
 import 'feedback_form_errors.dart';
 
-enum FeedbackSubmissionStatus { idle, submitting, success, failure }
+sealed class SubmissionStatus extends Equatable {
+  const SubmissionStatus();
+
+  @override
+  List<Object?> get props => [];
+}
+
+final class SubmissionIdle extends SubmissionStatus {
+  const SubmissionIdle();
+}
+
+final class SubmissionInProgress extends SubmissionStatus {
+  const SubmissionInProgress(this.attemptNumber);
+
+  final int attemptNumber;
+
+  @override
+  List<Object?> get props => [attemptNumber];
+}
+
+final class SubmissionSuccess extends SubmissionStatus {
+  const SubmissionSuccess({
+    required this.submissionId,
+    required this.attemptNumber,
+    required this.summary,
+  });
+
+  final int submissionId;
+  final int attemptNumber;
+  final SubmissionSummary summary;
+
+  @override
+  List<Object?> get props => [submissionId, attemptNumber, summary];
+}
+
+final class SubmissionFailure extends SubmissionStatus {
+  const SubmissionFailure({
+    required this.failure,
+    required this.attemptNumber,
+  });
+
+  final AppFailure failure;
+  final int attemptNumber;
+
+  @override
+  List<Object?> get props => [failure, attemptNumber];
+}
 
 final class FeedbackFormState extends Equatable {
   const FeedbackFormState({
@@ -21,9 +69,8 @@ final class FeedbackFormState extends Equatable {
     this.bugDescriptionValidTick = 0,
     this.mediaPickError,
     this.isPickingMedia = false,
-    this.submissionStatus = FeedbackSubmissionStatus.idle,
-    this.submissionError,
-    this.lastSavedFeedbackId,
+    this.attemptCount = 0,
+    this.submissionStatus = const SubmissionIdle(),
   });
 
   static const int maxMediaCount = 5;
@@ -49,9 +96,8 @@ final class FeedbackFormState extends Equatable {
   final int bugDescriptionValidTick;
   final String? mediaPickError;
   final bool isPickingMedia;
-  final FeedbackSubmissionStatus submissionStatus;
-  final String? submissionError;
-  final int? lastSavedFeedbackId;
+  final int attemptCount;
+  final SubmissionStatus submissionStatus;
 
   bool get canAddMoreMedia => mediaItems.length < maxMediaCount;
 
@@ -71,10 +117,8 @@ final class FeedbackFormState extends Equatable {
     String? mediaPickError,
     bool clearMediaPickError = false,
     bool? isPickingMedia,
-    FeedbackSubmissionStatus? submissionStatus,
-    String? submissionError,
-    bool clearSubmissionError = false,
-    int? lastSavedFeedbackId,
+    int? attemptCount,
+    SubmissionStatus? submissionStatus,
   }) {
     return FeedbackFormState(
       userName: userName ?? this.userName,
@@ -94,11 +138,8 @@ final class FeedbackFormState extends Equatable {
           ? null
           : (mediaPickError ?? this.mediaPickError),
       isPickingMedia: isPickingMedia ?? this.isPickingMedia,
+      attemptCount: attemptCount ?? this.attemptCount,
       submissionStatus: submissionStatus ?? this.submissionStatus,
-      submissionError: clearSubmissionError
-          ? null
-          : (submissionError ?? this.submissionError),
-      lastSavedFeedbackId: lastSavedFeedbackId ?? this.lastSavedFeedbackId,
     );
   }
 
@@ -118,8 +159,7 @@ final class FeedbackFormState extends Equatable {
     bugDescriptionValidTick,
     mediaPickError,
     isPickingMedia,
+    attemptCount,
     submissionStatus,
-    submissionError,
-    lastSavedFeedbackId,
   ];
 }

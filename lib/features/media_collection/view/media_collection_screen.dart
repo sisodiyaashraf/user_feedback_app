@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../core/widgets/animated_primary_button.dart';
 import '../../../core/widgets/inline_error_banner.dart';
 import '../../../core/widgets/responsive_body.dart';
@@ -24,11 +25,33 @@ class MediaCollectionScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
+      listenWhen: (prev, curr) =>
+          (prev.submissionStatus != curr.submissionStatus &&
+              (curr.submissionStatus is SubmissionSuccess ||
+                  curr.submissionStatus is SubmissionFailure)) ||
+          (prev.mediaPickError != curr.mediaPickError &&
+              curr.mediaPickError != null),
       listener: (context, state) {
-        if (state.submissionStatus == FeedbackSubmissionStatus.success) {
+        if (!context.mounted) return;
+        final status = state.submissionStatus;
+        if (status is SubmissionSuccess) {
           HapticFeedback.mediumImpact();
-          context.read<FeedbackFormBloc>().add(const FeedbackFormReset());
-          context.go(RouteNames.thankYou);
+          AppLogger.nav('-> ${RouteNames.thankYou} id=${status.submissionId}');
+          context.go(RouteNames.thankYou, extra: status.summary);
+        } else if (status is SubmissionFailure) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(status.failure.message),
+                action: SnackBarAction(
+                  label: 'Retry',
+                  onPressed: () => context
+                      .read<FeedbackFormBloc>()
+                      .add(const FeedbackSubmitted()),
+                ),
+              ),
+            );
         } else if (state.mediaPickError != null) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
@@ -37,10 +60,10 @@ class MediaCollectionScreen extends StatelessWidget {
       },
       builder: (context, state) {
         final bloc = context.read<FeedbackFormBloc>();
-        final isSubmitting =
-            state.submissionStatus == FeedbackSubmissionStatus.submitting;
-        final isFailed =
-            state.submissionStatus == FeedbackSubmissionStatus.failure;
+        final status = state.submissionStatus;
+        final isSubmitting = status is SubmissionInProgress;
+        final failureMsg =
+            status is SubmissionFailure ? status.failure.message : null;
 
         return PopScope(
           canPop: !isSubmitting,
@@ -53,10 +76,7 @@ class MediaCollectionScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                        'Add screenshots or video',
-                        style: theme.textTheme.headlineSmall,
-                      )
+                  Text('Add screenshots or video', style: theme.textTheme.headlineSmall)
                       .animate()
                       .fadeIn(duration: 300.ms)
                       .slideY(begin: 0.08, end: 0),
@@ -83,32 +103,34 @@ class MediaCollectionScreen extends StatelessWidget {
                                 enabled: state.canAddMoreMedia &&
                                     !state.isPickingMedia &&
                                     !isSubmitting,
-                                onPick: (kind) =>
-                                    bloc.add(MediaPickRequested(kind)),
+                                onPick: (kind) => bloc.add(MediaPickRequested(kind)),
                               ),
                               const SizedBox(height: AppSpacing.md),
                               MediaPreviewGrid(
                                 items: state.mediaItems,
                                 onRemove: (i) => bloc.add(MediaRemoved(i)),
                               ),
-                              if (isFailed && state.submissionError != null) ...[
+                              if (failureMsg != null) ...[
                                 const SizedBox(height: AppSpacing.md),
                                 InlineErrorBanner(
-                                  message: state.submissionError!,
-                                  onRetry: () =>
-                                      bloc.add(const FeedbackSubmitted()),
+                                  message: failureMsg,
+                                  onRetry: isSubmitting
+                                      ? null
+                                      : () => bloc.add(const FeedbackSubmitted()),
                                 ),
                               ],
                               const SizedBox(height: AppSpacing.lg),
                               AnimatedPrimaryButton(
-                                label:
-                                    isFailed ? 'Retry Submit' : 'Submit Feedback',
-                                icon: isFailed
+                                label: failureMsg != null
+                                    ? 'Retry Submit'
+                                    : 'Submit Feedback',
+                                icon: failureMsg != null
                                     ? Icons.refresh_rounded
                                     : Icons.check_rounded,
                                 isLoading: isSubmitting,
-                                onPressed: () =>
-                                    bloc.add(const FeedbackSubmitted()),
+                                onPressed: isSubmitting
+                                    ? null
+                                    : () => bloc.add(const FeedbackSubmitted()),
                               ),
                             ],
                           ),

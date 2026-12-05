@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/step_progress_bar.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
@@ -28,8 +29,10 @@ class UserDetailsScreen extends StatelessWidget {
       ),
       body: BlocListener<FeedbackFormBloc, FeedbackFormState>(
         listenWhen: (prev, curr) =>
-            prev.userDetailsValidTick != curr.userDetailsValidTick,
+            curr.userDetailsValidTick > prev.userDetailsValidTick,
         listener: (context, state) {
+          if (!context.mounted) return;
+          AppLogger.nav('-> ${RouteNames.bugDescription}');
           context.push(RouteNames.bugDescription);
         },
         child: ResponsiveBody(

@@ -18,6 +18,11 @@ class SqliteFeedbackRepository implements FeedbackRepository {
   }
 
   @override
+  Future<FeedbackEntry?> getFeedbackById(int id) {
+    return _databaseService.getFeedbackById(id);
+  }
+
+  @override
   Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) {
     return _databaseService.getAllFeedback(ownerEmail);
   }

@@ -20,6 +20,14 @@ final class ThankYouTicked extends ThankYouEvent {
   List<Object?> get props => [secondsRemaining];
 }
 
+final class ThankYouAppPaused extends ThankYouEvent {
+  const ThankYouAppPaused();
+}
+
+final class ThankYouAppResumed extends ThankYouEvent {
+  const ThankYouAppResumed();
+}
+
 final class ThankYouRedirectRequested extends ThankYouEvent {
   const ThankYouRedirectRequested();
 }

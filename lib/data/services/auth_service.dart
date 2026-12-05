@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../core/utils/app_logger.dart';
+
 class AuthException implements Exception {
   const AuthException(this.message);
 
@@ -44,18 +46,23 @@ class AuthService {
       }
       final credential = GoogleAuthProvider.credential(idToken: idToken);
       final userCredential = await auth.signInWithCredential(credential);
+      AppLogger.auth('signIn success owner=${AppLogger.maskEmail(userCredential.user?.email)}');
       return userCredential.user;
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {
+        AppLogger.auth('signIn canceled by user');
         return null;
       }
+      AppLogger.auth('signIn google error code=${error.code.name}');
       throw AuthException(error.description ?? 'Google Sign-In failed.');
     } on FirebaseAuthException catch (error) {
+      AppLogger.auth('signIn firebase error code=${error.code}');
       throw AuthException(error.message ?? 'Firebase authentication failed.');
     }
   }
 
   Future<void> signOut() async {
+    AppLogger.auth('signOut owner=${AppLogger.maskEmail(currentUserEmail)}');
     await _ensureGoogleInitialized();
     await GoogleSignIn.instance.signOut();
     await _auth?.signOut();

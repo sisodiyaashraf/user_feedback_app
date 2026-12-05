@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:csv/csv.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/utils/app_logger.dart';
 import '../models/feedback_entry.dart';
 import 'media_store_channel.dart';
 
@@ -56,7 +57,9 @@ class ExportService {
       subFolder: exportSubFolder,
     );
 
-    return saved.displayPath.isNotEmpty ? saved.displayPath : saved.uri;
+    final location = saved.displayPath.isNotEmpty ? saved.displayPath : saved.uri;
+    AppLogger.export('saved $location rows=${entries.length}');
+    return location;
   }
 
   String _formatUserDetails(FeedbackEntry entry) {

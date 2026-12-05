@@ -1,5 +1,6 @@
 import 'package:local_auth/local_auth.dart';
 
+import '../../core/utils/app_logger.dart';
 import '../models/biometric_auth_result.dart';
 
 class BiometricService {
@@ -28,14 +29,18 @@ class BiometricService {
       );
 
       if (authenticated) {
+        AppLogger.bio('result=authenticated');
         return const BiometricAuthResult.success();
       }
+      AppLogger.bio('result=failed');
       return const BiometricAuthResult(
         status: BiometricAuthStatus.failed,
         errorMessage: 'Authentication was not completed.',
       );
     } on LocalAuthException catch (error) {
-      return _mapLocalAuthException(error);
+      final mapped = _mapLocalAuthException(error);
+      AppLogger.bio('result=${mapped.status.name} code=${error.code.name}');
+      return mapped;
     }
   }
 

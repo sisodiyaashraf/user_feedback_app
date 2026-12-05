@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/errors/app_failure.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../data/models/media_item.dart';
 import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
@@ -7,7 +9,9 @@ import '../../../data/services/device_service.dart';
 import '../../../data/services/media_service.dart';
 import 'feedback_form_event.dart';
 import 'feedback_form_state.dart';
+import 'feedback_media_helper.dart';
 import 'feedback_submission_helper.dart';
+import 'feedback_validation_helper.dart';
 
 class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   FeedbackFormBloc({
@@ -28,8 +32,13 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     on<UserContactChanged>((e, emit) => emit(state.copyWith(
         userContact: e.value,
         errors: state.errors.copyWith(clearContact: true))));
-    on<CategorySelected>((e, emit) => emit(state.copyWith(
-        category: e.value, errors: state.errors.copyWith(clearCategory: true))));
+    on<CategorySelected>((e, emit) {
+      AppLogger.form('CategorySelected=${e.value}');
+      emit(state.copyWith(
+        category: e.value,
+        errors: state.errors.copyWith(clearCategory: true),
+      ));
+    });
     on<BugTitleChanged>((e, emit) => emit(state.copyWith(
         bugTitle: e.value, errors: state.errors.copyWith(clearBugTitle: true))));
     on<BugDescriptionChanged>((e, emit) => emit(state.copyWith(
@@ -39,14 +48,13 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     on<MediaAdded>((e, emit) {
       if (!state.canAddMoreMedia) return;
       emit(state.copyWith(
-        mediaItems: [...state.mediaItems, e.item], clearMediaPickError: true));
+          mediaItems: [...state.mediaItems, e.item], clearMediaPickError: true));
     });
     on<MediaRemoved>((e, emit) {
       if (e.index < 0 || e.index >= state.mediaItems.length) return;
-      emit(state.copyWith(
-        mediaItems: List<MediaItem>.from(state.mediaItems)..removeAt(e.index),
-        clearMediaPickError: true,
-      ));
+      final next = List<MediaItem>.from(state.mediaItems)..removeAt(e.index);
+      AppLogger.media('removed index=${e.index} remaining=${next.length}');
+      emit(state.copyWith(mediaItems: next, clearMediaPickError: true));
     });
     on<UserDetailsSubmitted>(_onUserDetailsSubmitted);
     on<BugDescriptionSubmitted>(_onBugDescriptionSubmitted);
@@ -59,10 +67,7 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   final AuthService _authService;
   final MediaService _mediaService;
 
-  Future<void> _onStarted(
-    FeedbackFormStarted event,
-    Emitter<FeedbackFormState> emit,
-  ) async {
+  Future<void> _onStarted(FeedbackFormStarted event, Emitter<FeedbackFormState> emit) async {
     final model = state.deviceModel.isNotEmpty
         ? state.deviceModel
         : await _deviceService.getDeviceModel();
@@ -79,58 +84,40 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   ) async {
     if (!state.canAddMoreMedia) {
       emit(state.copyWith(
-        mediaPickError:
-            'Maximum ${FeedbackFormState.maxMediaCount} attachments allowed.',
+        mediaPickError: 'Maximum ${FeedbackFormState.maxMediaCount} attachments allowed.',
       ));
       return;
     }
     emit(state.copyWith(isPickingMedia: true, clearMediaPickError: true));
-    try {
-      final item = await pickMediaByKind(_mediaService, event.kind);
-      if (item == null) {
-        emit(state.copyWith(isPickingMedia: false));
-        return;
-      }
-      emit(state.copyWith(
-        isPickingMedia: false,
-        mediaItems: List<MediaItem>.from(state.mediaItems)..add(item),
-      ));
-    } catch (_) {
-      emit(state.copyWith(
-        isPickingMedia: false,
-        mediaPickError: 'Could not access media. Check permissions and try again.',
-      ));
-    }
+    emit(await pickAndStageMedia(
+      state: state,
+      mediaService: _mediaService,
+      kind: event.kind,
+    ));
   }
 
-  void _onUserDetailsSubmitted(
-    UserDetailsSubmitted event,
-    Emitter<FeedbackFormState> emit,
-  ) {
+  void _onUserDetailsSubmitted(UserDetailsSubmitted event, Emitter<FeedbackFormState> emit) {
     final errors = validateUserDetailsStep(state);
     if (errors != null) {
       emit(state.copyWith(errors: errors));
       return;
     }
+    AppLogger.form('UserDetailsSubmitted valid');
     emit(state.copyWith(
-      errors: state.errors.copyWith(
-        clearName: true, clearEmail: true, clearContact: true),
+      errors: state.errors.copyWith(clearName: true, clearEmail: true, clearContact: true),
       userDetailsValidTick: state.userDetailsValidTick + 1,
     ));
   }
 
-  void _onBugDescriptionSubmitted(
-    BugDescriptionSubmitted event,
-    Emitter<FeedbackFormState> emit,
-  ) {
+  void _onBugDescriptionSubmitted(BugDescriptionSubmitted event, Emitter<FeedbackFormState> emit) {
     final errors = validateBugDescriptionStep(state);
     if (errors != null) {
       emit(state.copyWith(errors: errors));
       return;
     }
+    AppLogger.form('BugDescriptionSubmitted category=${state.category}');
     emit(state.copyWith(
-      errors: state.errors.copyWith(
-        clearCategory: true, clearBugTitle: true, clearDescription: true),
+      errors: state.errors.copyWith(clearCategory: true, clearBugTitle: true, clearDescription: true),
       bugDescriptionValidTick: state.bugDescriptionValidTick + 1,
     ));
   }
@@ -139,9 +126,15 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     FeedbackSubmitted event,
     Emitter<FeedbackFormState> emit,
   ) async {
+    if (state.submissionStatus is SubmissionInProgress) {
+      AppLogger.form('FeedbackSubmitted ignored (already submitting)');
+      return;
+    }
+    final nextAttempt = state.attemptCount + 1;
+    AppLogger.form('FeedbackSubmitted attempt=$nextAttempt');
     emit(state.copyWith(
-      submissionStatus: FeedbackSubmissionStatus.submitting,
-      clearSubmissionError: true,
+      attemptCount: nextAttempt,
+      submissionStatus: SubmissionInProgress(nextAttempt),
     ));
     try {
       final result = await persistFeedbackForm(
@@ -153,21 +146,32 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
       );
       emit(state.copyWith(
         mediaItems: result.savedMedia,
-        submissionStatus: FeedbackSubmissionStatus.success,
-        lastSavedFeedbackId: result.id,
+        entriesToday: result.entriesToday,
+        submissionStatus: SubmissionSuccess(
+          submissionId: result.id,
+          attemptNumber: nextAttempt,
+          summary: result.summary,
+        ),
+      ));
+    } on AppFailure catch (failure) {
+      AppLogger.form('FeedbackSubmitted failure code=${failure.code}');
+      emit(state.copyWith(
+        submissionStatus: SubmissionFailure(failure: failure, attemptNumber: nextAttempt),
       ));
     } catch (_) {
+      const failure = AppFailure('Could not save feedback. Tap Retry to try again.');
+      AppLogger.form('FeedbackSubmitted failure code=unexpected');
       emit(state.copyWith(
-        submissionStatus: FeedbackSubmissionStatus.failure,
-        submissionError: 'Could not save feedback. Tap Retry to try again.',
+        submissionStatus: SubmissionFailure(failure: failure, attemptNumber: nextAttempt),
       ));
     }
   }
 
-  Future<void> _onReset(
-    FeedbackFormReset event,
-    Emitter<FeedbackFormState> emit,
-  ) async {
+  Future<void> _onReset(FeedbackFormReset event, Emitter<FeedbackFormState> emit) async {
+    if (state.submissionStatus is SubmissionInProgress) {
+      AppLogger.form('FeedbackFormReset ignored while submitting');
+      return;
+    }
     final model = state.deviceModel.isNotEmpty
         ? state.deviceModel
         : await _deviceService.getDeviceModel();
@@ -175,6 +179,11 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
       authService: _authService,
       feedbackRepository: _feedbackRepository,
     );
-    emit(FeedbackFormState(deviceModel: model, entriesToday: count));
+    AppLogger.form('FeedbackFormReset entriesToday=$count');
+    emit(FeedbackFormState(
+      deviceModel: model,
+      entriesToday: count,
+      attemptCount: state.attemptCount,
+    ));
   }
 }

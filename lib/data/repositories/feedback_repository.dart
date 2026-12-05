@@ -7,6 +7,8 @@ abstract class FeedbackRepository {
     List<MediaItem> mediaItems = const [],
   });
 
+  Future<FeedbackEntry?> getFeedbackById(int id);
+
   Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail);
 
   Future<int> countAll(String ownerEmail);

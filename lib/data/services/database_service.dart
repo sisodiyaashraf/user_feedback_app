@@ -3,6 +3,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/db_constants.dart';
+import '../../core/utils/app_logger.dart';
 import '../models/feedback_entry.dart';
 import '../models/media_item.dart';
 
@@ -10,7 +11,6 @@ class DatabaseService {
   DatabaseService._internal([this._customPath]);
 
   static final DatabaseService instance = DatabaseService._internal();
-
   factory DatabaseService() => instance;
 
   @visibleForTesting
@@ -22,7 +22,6 @@ class DatabaseService {
   Database? _database;
 
   bool get isInitialized => _database != null;
-
   Future<Database> get database async => _database ??= await _openDatabase();
 
   Future<Database> _openDatabase() async {
@@ -44,18 +43,14 @@ class DatabaseService {
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
-      final columns = await db.rawQuery(
-        'PRAGMA table_info(${DbConstants.feedbackTable})',
-      );
-      final hasCategory = columns.any(
-        (col) => col['name'] == DbConstants.colCategory,
-      );
-      if (!hasCategory) {
+      final cols = await db.rawQuery('PRAGMA table_info(${DbConstants.feedbackTable})');
+      final hasCat = cols.any((c) => c['name'] == DbConstants.colCategory);
+      if (!hasCat) {
         await db.execute(
-          'ALTER TABLE ${DbConstants.feedbackTable} '
-          'ADD COLUMN ${DbConstants.colCategory} TEXT',
+          'ALTER TABLE ${DbConstants.feedbackTable} ADD COLUMN ${DbConstants.colCategory} TEXT',
         );
       }
+      AppLogger.db('migrated schema v$oldVersion -> v$newVersion');
     }
   }
 
@@ -64,26 +59,40 @@ class DatabaseService {
     List<MediaItem> mediaItems = const [],
   }) async {
     final db = await database;
-    return db.transaction((txn) async {
-      final feedbackId = await txn.insert(
-        DbConstants.feedbackTable,
-        entry.toMap(),
-      );
+    final id = await db.transaction((txn) async {
+      final feedbackId = await txn.insert(DbConstants.feedbackTable, entry.toMap());
       final items = mediaItems.isNotEmpty
           ? mediaItems
           : entry.mediaPaths.map(_inferMediaItem).toList();
       for (final item in items) {
         await txn.insert(
           DbConstants.mediaTable,
-          MediaItem(
-            feedbackId: feedbackId,
-            uri: item.uri,
-            type: item.type,
-          ).toMap(),
+          MediaItem(feedbackId: feedbackId, uri: item.uri, type: item.type).toMap(),
         );
       }
       return feedbackId;
     });
+    AppLogger.db(
+      'inserted feedbackId=$id media=${mediaItems.isNotEmpty ? mediaItems.length : entry.mediaPaths.length} '
+      'owner=${AppLogger.maskEmail(entry.ownerEmail)}',
+    );
+    return id;
+  }
+
+  Future<FeedbackEntry?> getFeedbackById(int id) async {
+    final db = await database;
+    final rows = await db.query(
+      DbConstants.feedbackTable,
+      where: '${DbConstants.colId} = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final media = await getMediaForFeedback(id);
+    return FeedbackEntry.fromMap(
+      rows.first,
+      mediaPaths: media.map((m) => m.uri).toList(),
+    );
   }
 
   Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async {
@@ -95,33 +104,29 @@ class DatabaseService {
       orderBy: '${DbConstants.colCreatedAt} DESC, ${DbConstants.colId} DESC',
     );
     if (rows.isEmpty) return const [];
-
-    final mediaByFeedback = <int, List<String>>{};
-    final feedbackIds = rows.map((r) => r[DbConstants.colId]).whereType<int>().toList();
-    if (feedbackIds.isNotEmpty) {
-      final placeholders = List.filled(feedbackIds.length, '?').join(',');
+    final ids = rows.map((r) => r[DbConstants.colId]).whereType<int>().toList();
+    final mediaMap = <int, List<String>>{};
+    if (ids.isNotEmpty) {
+      final placeholders = List.filled(ids.length, '?').join(',');
       final mediaRows = await db.query(
         DbConstants.mediaTable,
         where: '${DbConstants.colFeedbackId} IN ($placeholders)',
-        whereArgs: feedbackIds,
+        whereArgs: ids,
         orderBy: '${DbConstants.colId} ASC',
       );
       for (final row in mediaRows) {
         final item = MediaItem.fromMap(row);
-        final fid = item.feedbackId;
-        if (fid != null) {
-          mediaByFeedback.putIfAbsent(fid, () => []).add(item.uri);
+        if (item.feedbackId != null) {
+          mediaMap.putIfAbsent(item.feedbackId!, () => []).add(item.uri);
         }
       }
     }
-
-    return rows.map((row) {
-      final id = row[DbConstants.colId] as int?;
-      return FeedbackEntry.fromMap(
-        row,
-        mediaPaths: id != null ? (mediaByFeedback[id] ?? const []) : const [],
-      );
-    }).toList();
+    return rows
+        .map((r) => FeedbackEntry.fromMap(
+              r,
+              mediaPaths: mediaMap[r[DbConstants.colId]] ?? const [],
+            ))
+        .toList();
   }
 
   Future<List<MediaItem>> getMediaForFeedback(int feedbackId) async {
@@ -138,8 +143,7 @@ class DatabaseService {
   Future<int> countAll(String ownerEmail) async {
     final db = await database;
     final result = await db.rawQuery(
-      'SELECT COUNT(*) FROM ${DbConstants.feedbackTable} '
-      'WHERE ${DbConstants.colOwnerEmail} = ?',
+      'SELECT COUNT(*) FROM ${DbConstants.feedbackTable} WHERE ${DbConstants.colOwnerEmail} = ?',
       [ownerEmail],
     );
     return Sqflite.firstIntValue(result) ?? 0;
@@ -148,14 +152,12 @@ class DatabaseService {
   Future<int> countToday(String ownerEmail, {DateTime? now}) async {
     final db = await database;
     final current = now ?? DateTime.now();
-    final startOfDay = DateTime(current.year, current.month, current.day);
-    final nextDay = startOfDay.add(const Duration(days: 1));
+    final start = DateTime(current.year, current.month, current.day);
+    final next = start.add(const Duration(days: 1));
     final result = await db.rawQuery(
       'SELECT COUNT(*) FROM ${DbConstants.feedbackTable} '
-      'WHERE ${DbConstants.colOwnerEmail} = ? '
-      'AND ${DbConstants.colCreatedAt} >= ? '
-      'AND ${DbConstants.colCreatedAt} < ?',
-      [ownerEmail, startOfDay.toIso8601String(), nextDay.toIso8601String()],
+      'WHERE ${DbConstants.colOwnerEmail} = ? AND ${DbConstants.colCreatedAt} >= ? AND ${DbConstants.colCreatedAt} < ?',
+      [ownerEmail, start.toIso8601String(), next.toIso8601String()],
     );
     return Sqflite.firstIntValue(result) ?? 0;
   }
@@ -168,7 +170,9 @@ class DatabaseService {
   MediaItem _inferMediaItem(String path) {
     final lower = path.toLowerCase();
     const videoExts = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
-    final isVideo = videoExts.any(lower.endsWith);
-    return MediaItem(uri: path, type: isVideo ? MediaType.video : MediaType.image);
+    return MediaItem(
+      uri: path,
+      type: videoExts.any(lower.endsWith) ? MediaType.video : MediaType.image,
+    );
   }
 }

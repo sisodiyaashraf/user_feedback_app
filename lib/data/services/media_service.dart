@@ -1,6 +1,7 @@
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/utils/app_logger.dart';
 import '../models/media_item.dart';
 import 'media_store_channel.dart';
 
@@ -53,6 +54,7 @@ class MediaService {
     );
 
     final resolvedUri = saved.uri.isNotEmpty ? saved.uri : saved.displayPath;
+    AppLogger.media('saved uri=$resolvedUri name=$fileName');
     return MediaItem(uri: resolvedUri, type: item.type);
   }
 

@@ -5,18 +5,53 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../core/widgets/responsive_body.dart';
+import '../../../data/models/submission_summary.dart';
+import '../../feedback_form/bloc/feedback_form_bloc.dart';
+import '../../feedback_form/bloc/feedback_form_event.dart';
 import '../bloc/thank_you_bloc.dart';
 import '../bloc/thank_you_event.dart';
 import '../bloc/thank_you_state.dart';
 import '../widgets/animated_checkmark.dart';
 
-class ThankYouScreen extends StatelessWidget {
-  const ThankYouScreen({super.key});
+class ThankYouScreen extends StatefulWidget {
+  const ThankYouScreen({super.key, this.summary});
+
+  final SubmissionSummary? summary;
+
+  @override
+  State<ThankYouScreen> createState() => _ThankYouScreenState();
+}
+
+class _ThankYouScreenState extends State<ThankYouScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final bloc = context.read<ThankYouBloc>();
+    if (state == AppLifecycleState.paused) {
+      bloc.add(const ThankYouAppPaused());
+    } else if (state == AppLifecycleState.resumed) {
+      bloc.add(const ThankYouAppResumed());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final summary = widget.summary;
 
     return PopScope(
       canPop: false,
@@ -30,7 +65,12 @@ class ThankYouScreen extends StatelessWidget {
           centerVertically: true,
           child: BlocConsumer<ThankYouBloc, ThankYouState>(
             listenWhen: (prev, curr) => !prev.shouldRedirect && curr.shouldRedirect,
-            listener: (context, state) => context.go(RouteNames.userDetails),
+            listener: (context, state) {
+              if (!context.mounted) return;
+              AppLogger.nav('-> ${RouteNames.userDetails} (thank-you complete)');
+              context.read<FeedbackFormBloc>().add(const FeedbackFormReset());
+              context.go(RouteNames.userDetails);
+            },
             builder: (context, state) {
               return Card(
                 child: Padding(
@@ -40,17 +80,16 @@ class ThankYouScreen extends StatelessWidget {
                     children: [
                       const AnimatedCheckmark(),
                       const SizedBox(height: AppSpacing.lg),
-                      Text(
-                            'Thank you!',
-                            style: theme.textTheme.headlineMedium,
-                            textAlign: TextAlign.center,
-                          )
+                      Text('Thank you!', style: theme.textTheme.headlineMedium)
                           .animate()
                           .fadeIn(delay: 60.ms, duration: 300.ms)
                           .slideY(begin: 0.08, end: 0),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                            'Your feedback has been saved locally.',
+                            summary == null
+                                ? 'Your feedback has been saved locally.'
+                                : 'Saved #${summary.feedbackId} for ${summary.userName} '
+                                      '(${summary.category}, ${summary.mediaCount} media).',
                             style: theme.textTheme.bodyMedium,
                             textAlign: TextAlign.center,
                           )

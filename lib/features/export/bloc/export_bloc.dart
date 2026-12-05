@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/utils/app_logger.dart';
 import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/biometric_service.dart';
@@ -59,6 +60,7 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
     try {
       final count = await _feedbackRepository.countAll(ownerEmail);
       if (count == 0) {
+        AppLogger.export('empty owner=${AppLogger.maskEmail(ownerEmail)}');
         emit(const ExportEmpty());
         return;
       }
@@ -71,6 +73,7 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
 
     final authResult = await _biometricService.authenticate();
     if (!authResult.isAuthenticated) {
+      AppLogger.export('biometric=${authResult.status.name}');
       emit(
         ExportFailure(
           authResult.errorMessage ?? 'Biometric or device unlock is required.',
@@ -88,6 +91,7 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
         return;
       }
 
+      AppLogger.export('biometric=success entries=${entries.length}');
       final path = await _exportService.exportFeedbackToCsv(entries);
       emit(ExportSuccess(path));
     } catch (_) {

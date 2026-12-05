@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
@@ -22,7 +23,9 @@ class AuthScreen extends StatelessWidget {
         centerVertically: true,
         child: BlocConsumer<AuthBloc, AuthState>(
           listener: (context, state) {
+            if (!context.mounted) return;
             if (state is Authenticated) {
+              AppLogger.nav('-> ${RouteNames.userDetails} (auth)');
               context.go(RouteNames.userDetails);
             } else if (state is AuthFailure) {
               ScaffoldMessenger.of(context)
