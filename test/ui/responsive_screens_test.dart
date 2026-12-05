@@ -1,15 +1,13 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:user_feedback_app/core/theme/app_theme.dart';
 import 'package:user_feedback_app/data/models/feedback_entry.dart';
 import 'package:user_feedback_app/data/models/media_item.dart';
+import 'package:user_feedback_app/data/repositories/feedback_repository.dart';
 import 'package:user_feedback_app/data/services/auth_service.dart';
 import 'package:user_feedback_app/data/services/biometric_service.dart';
-import 'package:user_feedback_app/data/services/database_service.dart';
 import 'package:user_feedback_app/data/services/device_service.dart';
 import 'package:user_feedback_app/data/services/export_service.dart';
 import 'package:user_feedback_app/data/services/media_service.dart';
@@ -27,9 +25,7 @@ import 'package:user_feedback_app/features/user_details/view/user_details_screen
 
 class _FakeAuthService extends AuthService {
   @override
-  User? get currentUser => null;
-  @override
-  Stream<User?> get authStateChanges => const Stream<User?>.empty();
+  String? get currentUserEmail => 'owner@example.com';
 }
 
 class _FakeDeviceService extends DeviceService {
@@ -37,30 +33,21 @@ class _FakeDeviceService extends DeviceService {
   Future<String> getDeviceModel() async => 'Google Pixel 8 (Android 14)';
 }
 
-class _FakeDatabaseService implements DatabaseService {
+class _FakeFeedbackRepository implements FeedbackRepository {
   @override
-  Future<void> close() async {}
+  Future<int> countAll(String ownerEmail) async => 0;
 
   @override
-  Future<Database> get database => throw UnimplementedError();
+  Future<int> countToday(String ownerEmail, {DateTime? now}) async => 0;
 
   @override
-  Future<List<FeedbackEntry>> getAllFeedback() async => const [];
-
-  @override
-  Future<int> getCount() async => 0;
-
-  @override
-  Future<List<MediaItem>> getMediaForFeedback(int feedbackId) async => const [];
+  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async => const [];
 
   @override
   Future<int> insertFeedback(
     FeedbackEntry entry, {
     List<MediaItem> mediaItems = const [],
   }) async => 1;
-
-  @override
-  bool get isInitialized => true;
 }
 
 void main() {
@@ -86,17 +73,18 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    final db = _FakeDatabaseService();
+    final repo = _FakeFeedbackRepository();
+    final authService = _FakeAuthService();
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider(create: (_) => AuthBloc(authService: _FakeAuthService())),
+          BlocProvider(create: (_) => AuthBloc(authService: authService)),
           BlocProvider(
             create: (_) => FeedbackFormBloc(
               deviceService: _FakeDeviceService(),
-              databaseService: db,
-              authService: _FakeAuthService(),
+              feedbackRepository: repo,
+              authService: authService,
               mediaService: MediaService(),
             )..add(const MediaAdded(
                 MediaItem(uri: 'content://media/1', type: MediaType.image),
@@ -105,8 +93,9 @@ void main() {
           BlocProvider(
             create: (_) => ExportBloc(
               biometricService: BiometricService(),
-              databaseService: db,
+              feedbackRepository: repo,
               exportService: ExportService(),
+              authService: authService,
             ),
           ),
           BlocProvider(create: (_) => ThankYouBloc()),

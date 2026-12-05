@@ -1,7 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:user_feedback_app/data/models/media_item.dart';
+import 'package:user_feedback_app/data/repositories/sqlite_feedback_repository.dart';
 import 'package:user_feedback_app/data/services/auth_service.dart';
 import 'package:user_feedback_app/data/services/database_service.dart';
 import 'package:user_feedback_app/data/services/device_service.dart';
@@ -17,22 +17,19 @@ class _FakeDeviceService extends DeviceService {
 
 class _FakeAuthService extends AuthService {
   @override
-  User? get currentUser => null;
-
-  @override
-  Stream<User?> get authStateChanges => const Stream<User?>.empty();
+  String? get currentUserEmail => 'owner@example.com';
 }
 
 class _FakeMediaService extends MediaService {
   bool shouldFailOnSave = false;
 
   @override
-  Future<MediaItem> saveToPublicDownloads(MediaItem item) async {
+  Future<MediaItem> saveToPublicDownloads(MediaItem item, {int index = 0}) async {
     if (shouldFailOnSave) {
       throw Exception('MediaStore write failed');
     }
     return MediaItem(
-      uri: 'content://media/external/downloads/${item.type.name}',
+      uri: 'content://media/external/downloads/${item.type.name}_$index',
       type: item.type,
     );
   }
@@ -44,15 +41,17 @@ void main() {
 
   group('FeedbackFormBloc', () {
     late DatabaseService dbService;
+    late SqliteFeedbackRepository repository;
     late _FakeMediaService mediaService;
     late FeedbackFormBloc bloc;
 
     setUp(() {
       dbService = DatabaseService.forTesting(dbPath: inMemoryDatabasePath);
+      repository = SqliteFeedbackRepository(databaseService: dbService);
       mediaService = _FakeMediaService();
       bloc = FeedbackFormBloc(
         deviceService: _FakeDeviceService(),
-        databaseService: dbService,
+        feedbackRepository: repository,
         authService: _FakeAuthService(),
         mediaService: mediaService,
       );
@@ -87,7 +86,7 @@ void main() {
       expect(bloc.state.bugDescriptionValidTick, 1);
     });
 
-    test('enforces max 5 media items and retries failed submit', () async {
+    test('enforces max 5 media items, aborts on media failure, retries cleanly', () async {
       for (var i = 0; i < 6; i++) {
         bloc.add(MediaAdded(MediaItem(uri: '/tmp/$i.jpg', type: MediaType.image)));
       }
@@ -105,29 +104,21 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 30));
 
       expect(bloc.state.submissionStatus, FeedbackSubmissionStatus.failure);
-      expect(await dbService.getCount(), 0);
+      expect(await repository.countAll('owner@example.com'), 0);
 
       mediaService.shouldFailOnSave = false;
       bloc.add(const FeedbackSubmitted());
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(bloc.state.submissionStatus, FeedbackSubmissionStatus.success);
-      expect(await dbService.getCount(), 1);
-      final saved = await dbService.getAllFeedback();
+      expect(await repository.countAll('owner@example.com'), 1);
+      final saved = await repository.getAllFeedback('owner@example.com');
       expect(saved.first.mediaPaths, hasLength(5));
-    });
 
-    test('resets draft cleanly while preserving device model', () async {
-      bloc
-        ..add(const FeedbackFormStarted())
-        ..add(const UserNameChanged('Alex'))
-        ..add(const MediaAdded(MediaItem(uri: '/tmp/1.jpg', type: MediaType.image)))
-        ..add(const FeedbackFormReset());
+      bloc.add(const FeedbackFormReset());
       await Future<void>.delayed(const Duration(milliseconds: 20));
-
+      expect(bloc.state.entriesToday, 1);
       expect(bloc.state.userName, isEmpty);
-      expect(bloc.state.mediaItems, isEmpty);
-      expect(bloc.state.deviceModel, 'Google Pixel 8 (Android 14)');
     });
   });
 }

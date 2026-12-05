@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:user_feedback_app/data/models/biometric_auth_result.dart';
 import 'package:user_feedback_app/data/models/feedback_entry.dart';
+import 'package:user_feedback_app/data/repositories/sqlite_feedback_repository.dart';
+import 'package:user_feedback_app/data/services/auth_service.dart';
 import 'package:user_feedback_app/data/services/biometric_service.dart';
 import 'package:user_feedback_app/data/services/database_service.dart';
 import 'package:user_feedback_app/data/services/export_service.dart';
@@ -12,13 +14,23 @@ import 'package:user_feedback_app/features/export/bloc/export_bloc.dart';
 import 'package:user_feedback_app/features/export/bloc/export_event.dart';
 import 'package:user_feedback_app/features/export/bloc/export_state.dart';
 
+class _FakeAuthService extends AuthService {
+  _FakeAuthService(this.email);
+  String? email;
+
+  @override
+  String? get currentUserEmail => email;
+}
+
 class _FakeBiometricService extends BiometricService {
   BiometricAuthResult nextResult = const BiometricAuthResult.success();
+  int authCalls = 0;
 
   @override
   Future<BiometricAuthResult> authenticate({
-    String reason = 'Verify your identity to export feedback data',
+    String reason = 'Verify it is you to export feedback',
   }) async {
+    authCalls += 1;
     return nextResult;
   }
 }
@@ -37,7 +49,7 @@ class _FakeMediaStoreChannel extends MediaStoreChannel {
     saveCalls += 1;
     return SavedMediaStoreFile(
       uri: 'content://media/external/downloads/99',
-      displayPath: 'Download/$fileName',
+      displayPath: 'Download/$subFolder/$fileName',
     );
   }
 }
@@ -48,18 +60,23 @@ void main() {
 
   group('ExportBloc', () {
     late DatabaseService dbService;
+    late SqliteFeedbackRepository repository;
+    late _FakeAuthService authService;
     late _FakeBiometricService biometricService;
     late _FakeMediaStoreChannel mediaStoreChannel;
     late ExportBloc bloc;
 
     setUp(() {
       dbService = DatabaseService.forTesting(dbPath: inMemoryDatabasePath);
+      repository = SqliteFeedbackRepository(databaseService: dbService);
+      authService = _FakeAuthService('owner@example.com');
       biometricService = _FakeBiometricService();
       mediaStoreChannel = _FakeMediaStoreChannel();
       bloc = ExportBloc(
         biometricService: biometricService,
-        databaseService: dbService,
+        feedbackRepository: repository,
         exportService: ExportService(mediaStoreChannel: mediaStoreChannel),
+        authService: authService,
       );
     });
 
@@ -68,42 +85,20 @@ void main() {
       await dbService.close();
     });
 
-    test('aborts export when biometric authentication fails', () async {
-      biometricService.nextResult = const BiometricAuthResult(
-        status: BiometricAuthStatus.notEnrolled,
-        errorMessage: 'No biometrics enrolled.',
-      );
-
+    test('emits ExportEmpty without calling biometrics when no data exists', () async {
       final expectation = expectLater(
         bloc.stream,
-        emitsInOrder([
-          const ExportAuthenticating(),
-          const ExportFailure('No biometrics enrolled.'),
-        ]),
+        emitsInOrder([const ExportEmpty()]),
       );
 
       bloc.add(const ExportRequested());
       await expectation;
+      expect(biometricService.authCalls, 0);
       expect(mediaStoreChannel.saveCalls, 0);
     });
 
-    test('emits ExportEmpty when authenticated and database has no entries', () async {
-      final expectation = expectLater(
-        bloc.stream,
-        emitsInOrder([
-          const ExportAuthenticating(),
-          const ExportInProgress(),
-          const ExportEmpty(),
-        ]),
-      );
-
-      bloc.add(const ExportRequested());
-      await expectation;
-      expect(mediaStoreChannel.saveCalls, 0);
-    });
-
-    test('exports CSV and emits ExportSuccess when authenticated with data', () async {
-      await dbService.insertFeedback(
+    test('calls biometric before export and aborts with no file when cancelled', () async {
+      await repository.insertFeedback(
         FeedbackEntry(
           ownerEmail: 'owner@example.com',
           userName: 'Alex',
@@ -112,7 +107,65 @@ void main() {
           bugTitle: 'Audio issue',
           description: 'No sound on playback',
           deviceModel: 'Pixel 8 (Android 14)',
-          createdAt: DateTime(2026, 12, 4, 20, 10),
+          createdAt: DateTime(2026, 12, 5, 10, 0),
+        ),
+      );
+      biometricService.nextResult = const BiometricAuthResult(
+        status: BiometricAuthStatus.canceled,
+        errorMessage: 'Authentication was canceled.',
+      );
+
+      final expectation = expectLater(
+        bloc.stream,
+        emitsInOrder([
+          const ExportAuthenticating(),
+          const ExportFailure('Authentication was canceled.'),
+        ]),
+      );
+
+      bloc.add(const ExportRequested());
+      await expectation;
+      expect(biometricService.authCalls, 1);
+      expect(mediaStoreChannel.saveCalls, 0);
+    });
+
+    test('isolates export by signed-in owner email', () async {
+      await repository.insertFeedback(
+        FeedbackEntry(
+          ownerEmail: 'ownerA@example.com',
+          userName: 'Alex',
+          userEmail: 'alex@example.com',
+          userContact: '5550101',
+          bugTitle: 'Private bug',
+          description: 'Owner A only',
+          deviceModel: 'Pixel 8 (Android 14)',
+          createdAt: DateTime(2026, 12, 5, 10, 0),
+        ),
+      );
+      authService.email = 'ownerB@example.com';
+
+      final expectation = expectLater(
+        bloc.stream,
+        emitsInOrder([const ExportEmpty()]),
+      );
+
+      bloc.add(const ExportRequested());
+      await expectation;
+      expect(biometricService.authCalls, 0);
+      expect(mediaStoreChannel.saveCalls, 0);
+    });
+
+    test('authenticates first then exports CSV for current owner', () async {
+      await repository.insertFeedback(
+        FeedbackEntry(
+          ownerEmail: 'owner@example.com',
+          userName: 'Alex',
+          userEmail: 'alex@example.com',
+          userContact: '5550101',
+          bugTitle: 'Audio issue',
+          description: 'No sound on playback',
+          deviceModel: 'Pixel 8 (Android 14)',
+          createdAt: DateTime(2026, 12, 5, 10, 0),
         ),
       );
 
@@ -124,13 +177,14 @@ void main() {
           isA<ExportSuccess>().having(
             (s) => s.path,
             'path',
-            startsWith('Download/feedback_export_'),
+            startsWith('Download/UserFeedback/feedback_export_'),
           ),
         ]),
       );
 
       bloc.add(const ExportRequested());
       await expectation;
+      expect(biometricService.authCalls, 1);
       expect(mediaStoreChannel.saveCalls, 1);
     });
   });

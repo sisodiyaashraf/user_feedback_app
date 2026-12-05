@@ -27,7 +27,7 @@ class _FakeMediaStoreChannel extends MediaStoreChannel {
     capturedSubFolder = subFolder;
     return SavedMediaStoreFile(
       uri: 'content://media/external/downloads/42',
-      displayPath: 'Download/$fileName',
+      displayPath: 'Download/UserFeedback/$fileName',
     );
   }
 }
@@ -42,13 +42,14 @@ void main() {
       exportService = ExportService(mediaStoreChannel: fakeChannel);
     });
 
-    test('builds CSV with exact column order and escaped characters', () {
+    test('builds 5-column CSV with exact header, escaping, and media links', () {
       final entry = FeedbackEntry(
         id: 1,
         ownerEmail: 'owner@example.com',
         userName: 'Alice, Jr.',
         userEmail: 'alice@example.com',
         userContact: '+1-555-0100',
+        category: 'UI',
         bugTitle: 'Crash on "Save" button',
         description: 'Step 1: Open app\nStep 2: Tap "Save", freezes',
         deviceModel: 'Google Pixel 8 (Android 14)',
@@ -70,45 +71,58 @@ void main() {
         'User Details',
         'Bug/Issue',
         'User Device',
-        'Description',
-        'Media Links',
+        'Description and Media Links',
       ]);
       expect(decoded[1], [
         'owner@example.com',
-        'Alice, Jr. (alice@example.com, +1-555-0100)',
-        'Crash on "Save" button',
+        'Alice, Jr. | alice@example.com | +1-555-0100',
+        '[UI] Crash on "Save" button',
         'Google Pixel 8 (Android 14)',
-        'Step 1: Open app\nStep 2: Tap "Save", freezes',
-        'content://media/external/downloads/10 | content://media/external/downloads/11',
+        'Step 1: Open app\nStep 2: Tap "Save", freezes | '
+            'content://media/external/downloads/10 | '
+            'content://media/external/downloads/11',
       ]);
     });
 
-    test('handles entries without media links', () {
-      final entry = FeedbackEntry(
+    test('handles empty description and missing media cleanly', () {
+      final withMediaOnly = FeedbackEntry(
         ownerEmail: 'owner@example.com',
         userName: 'Bob',
         userEmail: 'bob@example.com',
         userContact: '',
         bugTitle: 'Minor UI overlap',
-        description: 'Label clips in landscape',
+        description: '',
         deviceModel: 'Samsung SM-S918B (Android 14)',
+        mediaPaths: const ['content://media/1', 'content://media/2'],
         createdAt: DateTime(2026, 12, 4, 20, 0, 0),
       );
+      final plain = FeedbackEntry(
+        ownerEmail: 'owner@example.com',
+        userName: 'Eve',
+        userEmail: 'eve@example.com',
+        userContact: '999',
+        bugTitle: 'Blank screen',
+        description: '',
+        deviceModel: 'Pixel 7 (Android 14)',
+        createdAt: DateTime(2026, 12, 4, 20, 1, 0),
+      );
 
-      final decoded = csv.decode(exportService.buildCsv([entry]));
+      final decoded = csv.decode(exportService.buildCsv([withMediaOnly, plain]));
 
-      expect(decoded[1][1], 'Bob (bob@example.com)');
-      expect(decoded[1][5], '');
+      expect(decoded[1][1], 'Bob | bob@example.com');
+      expect(decoded[1][2], 'Minor UI overlap');
+      expect(decoded[1][4], 'content://media/1 | content://media/2');
+      expect(decoded[2][4], '');
     });
 
-    test('saves UTF-8 BOM timestamped CSV into Downloads via MediaStore', () async {
+    test('saves UTF-8 BOM CSV with unicode into Download/UserFeedback', () async {
       final entry = FeedbackEntry(
         ownerEmail: 'owner@example.com',
         userName: 'Carol',
         userEmail: 'carol@example.com',
         userContact: '9876543210',
         bugTitle: 'Login spinner',
-        description: 'Spinner never stops — café test',
+        description: 'Café — 日本語 🚀',
         deviceModel: 'OnePlus CPH2449 (Android 13)',
         createdAt: DateTime(2026, 12, 4, 20, 5, 10),
       );
@@ -122,13 +136,12 @@ void main() {
       expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
       expect(fakeChannel.capturedFileName, 'feedback_export_20261204_200510.csv');
       expect(fakeChannel.capturedMimeType, 'text/csv');
-      expect(fakeChannel.capturedSubFolder, '');
+      expect(fakeChannel.capturedSubFolder, 'UserFeedback');
 
-      final decodedText = utf8.decode(bytes.sublist(3));
-      final parsedRows = csv.decode(decodedText);
+      final parsedRows = csv.decode(utf8.decode(bytes.sublist(3)));
       expect(parsedRows[0], ExportService.csvHeaders);
-      expect(parsedRows[1][4], 'Spinner never stops — café test');
-      expect(location, 'Download/feedback_export_20261204_200510.csv');
+      expect(parsedRows[1][4], 'Café — 日本語 🚀');
+      expect(location, 'Download/UserFeedback/feedback_export_20261204_200510.csv');
     });
   });
 }
