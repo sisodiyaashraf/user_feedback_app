@@ -1,13 +1,42 @@
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/utils/validators.dart';
 import '../../../data/models/feedback_entry.dart';
 import '../../../data/models/media_item.dart';
 import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/device_service.dart';
 import '../../../data/services/media_service.dart';
+import 'feedback_form_errors.dart';
 import 'feedback_form_event.dart';
 import 'feedback_form_state.dart';
+
+FeedbackFormErrors? validateUserDetailsStep(FeedbackFormState state) {
+  final nameErr = Validators.validateName(state.userName);
+  final emailErr = Validators.validateEmail(state.userEmail);
+  final contactErr = Validators.validateContact(state.userContact);
+  if (nameErr == null && emailErr == null && contactErr == null) return null;
+  return state.errors.copyWith(
+    name: nameErr,
+    clearName: nameErr == null,
+    email: emailErr,
+    clearEmail: emailErr == null,
+    contact: contactErr,
+    clearContact: contactErr == null,
+  );
+}
+
+FeedbackFormErrors? validateBugDescriptionStep(FeedbackFormState state) {
+  final titleErr = Validators.validateBugTitle(state.bugTitle);
+  final descErr = Validators.validateBugDescription(state.description);
+  if (titleErr == null && descErr == null) return null;
+  return state.errors.copyWith(
+    bugTitle: titleErr,
+    clearBugTitle: titleErr == null,
+    description: descErr,
+    clearDescription: descErr == null,
+  );
+}
 
 Future<MediaItem?> pickMediaByKind(MediaService mediaService, MediaPickKind kind) {
   return switch (kind) {

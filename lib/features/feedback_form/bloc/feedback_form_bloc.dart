@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/utils/validators.dart';
 import '../../../data/models/media_item.dart';
 import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
@@ -104,19 +103,18 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     UserDetailsSubmitted event,
     Emitter<FeedbackFormState> emit,
   ) {
-    final nameErr = Validators.validateName(state.userName);
-    final emailErr = Validators.validateEmail(state.userEmail);
-    final contactErr = Validators.validateContact(state.userContact);
-    final hasError = nameErr != null || emailErr != null || contactErr != null;
-
+    final errors = validateUserDetailsStep(state);
+    if (errors != null) {
+      emit(state.copyWith(errors: errors));
+      return;
+    }
     emit(state.copyWith(
       errors: state.errors.copyWith(
-        name: nameErr, clearName: nameErr == null,
-        email: emailErr, clearEmail: emailErr == null,
-        contact: contactErr, clearContact: contactErr == null,
+        clearName: true,
+        clearEmail: true,
+        clearContact: true,
       ),
-      userDetailsValidTick:
-          hasError ? state.userDetailsValidTick : state.userDetailsValidTick + 1,
+      userDetailsValidTick: state.userDetailsValidTick + 1,
     ));
   }
 
@@ -124,18 +122,14 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     BugDescriptionSubmitted event,
     Emitter<FeedbackFormState> emit,
   ) {
-    final titleErr = Validators.validateBugTitle(state.bugTitle);
-    final descErr = Validators.validateBugDescription(state.description);
-    final hasError = titleErr != null || descErr != null;
-
+    final errors = validateBugDescriptionStep(state);
+    if (errors != null) {
+      emit(state.copyWith(errors: errors));
+      return;
+    }
     emit(state.copyWith(
-      errors: state.errors.copyWith(
-        bugTitle: titleErr, clearBugTitle: titleErr == null,
-        description: descErr, clearDescription: descErr == null,
-      ),
-      bugDescriptionValidTick: hasError
-          ? state.bugDescriptionValidTick
-          : state.bugDescriptionValidTick + 1,
+      errors: state.errors.copyWith(clearBugTitle: true, clearDescription: true),
+      bugDescriptionValidTick: state.bugDescriptionValidTick + 1,
     ));
   }
 
