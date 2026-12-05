@@ -85,49 +85,55 @@ void main() {
       await dbService.close();
     });
 
-    test('emits ExportEmpty without calling biometrics when no data exists', () async {
-      final expectation = expectLater(
-        bloc.stream,
-        emitsInOrder([const ExportEmpty()]),
-      );
+    test(
+      'emits ExportEmpty without calling biometrics when no data exists',
+      () async {
+        final expectation = expectLater(
+          bloc.stream,
+          emitsInOrder([const ExportEmpty()]),
+        );
 
-      bloc.add(const ExportRequested());
-      await expectation;
-      expect(biometricService.authCalls, 0);
-      expect(mediaStoreChannel.saveCalls, 0);
-    });
+        bloc.add(const ExportRequested());
+        await expectation;
+        expect(biometricService.authCalls, 0);
+        expect(mediaStoreChannel.saveCalls, 0);
+      },
+    );
 
-    test('calls biometric before export and aborts with no file when cancelled', () async {
-      await repository.insertFeedback(
-        FeedbackEntry(
-          ownerEmail: 'owner@example.com',
-          userName: 'Alex',
-          userEmail: 'alex@example.com',
-          userContact: '5550101',
-          bugTitle: 'Audio issue',
-          description: 'No sound on playback',
-          deviceModel: 'Pixel 8 (Android 14)',
-          createdAt: DateTime(2026, 12, 5, 10, 0),
-        ),
-      );
-      biometricService.nextResult = const BiometricAuthResult(
-        status: BiometricAuthStatus.canceled,
-        errorMessage: 'Authentication was canceled.',
-      );
+    test(
+      'calls biometric before export and aborts with no file when cancelled',
+      () async {
+        await repository.insertFeedback(
+          FeedbackEntry(
+            ownerEmail: 'owner@example.com',
+            userName: 'Alex',
+            userEmail: 'alex@example.com',
+            userContact: '5550101',
+            bugTitle: 'Audio issue',
+            description: 'No sound on playback',
+            deviceModel: 'Pixel 8 (Android 14)',
+            createdAt: DateTime(2026, 12, 5, 10, 0),
+          ),
+        );
+        biometricService.nextResult = const BiometricAuthResult(
+          status: BiometricAuthStatus.canceled,
+          errorMessage: 'Authentication was canceled.',
+        );
 
-      final expectation = expectLater(
-        bloc.stream,
-        emitsInOrder([
-          const ExportAuthenticating(),
-          const ExportFailure('Authentication was canceled.'),
-        ]),
-      );
+        final expectation = expectLater(
+          bloc.stream,
+          emitsInOrder([
+            const ExportAuthenticating(),
+            const ExportFailure('Authentication was canceled.'),
+          ]),
+        );
 
-      bloc.add(const ExportRequested());
-      await expectation;
-      expect(biometricService.authCalls, 1);
-      expect(mediaStoreChannel.saveCalls, 0);
-    });
+        bloc.add(const ExportRequested());
+        await expectation;
+        expect(biometricService.authCalls, 1);
+        expect(mediaStoreChannel.saveCalls, 0);
+      },
+    );
 
     test('isolates export by signed-in owner email', () async {
       await repository.insertFeedback(
