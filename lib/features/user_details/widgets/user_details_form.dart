@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/data/country_codes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
 import '../../feedback_form/bloc/feedback_form_state.dart';
+import 'phone_contact_field.dart';
 
 class UserDetailsForm extends StatefulWidget {
   const UserDetailsForm({super.key});
@@ -28,7 +30,7 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
     final state = context.read<FeedbackFormBloc>().state;
     _nameController = TextEditingController(text: state.userName);
     _emailController = TextEditingController(text: state.userEmail);
-    _contactController = TextEditingController(text: state.userContact);
+    _contactController = TextEditingController(text: state.phoneNumber);
   }
 
   @override
@@ -47,7 +49,7 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
       listenWhen: (prev, curr) =>
           prev.userName != curr.userName ||
           prev.userEmail != curr.userEmail ||
-          prev.userContact != curr.userContact,
+          prev.phoneNumber != curr.phoneNumber,
       listener: (context, state) {
         if (state.userName != _nameController.text) {
           _nameController.text = state.userName;
@@ -55,12 +57,16 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
         if (state.userEmail != _emailController.text) {
           _emailController.text = state.userEmail;
         }
-        if (state.userContact != _contactController.text) {
-          _contactController.text = state.userContact;
+        if (state.phoneNumber != _contactController.text) {
+          _contactController.text = state.phoneNumber;
         }
       },
       builder: (context, state) {
         final bloc = context.read<FeedbackFormBloc>();
+        final activeCountry = state.countryIso.isNotEmpty
+            ? countryByIso(state.countryIso)
+            : detectDefaultCountry();
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -95,21 +101,15 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
               onSubmitted: (_) => _contactFocus.requestFocus(),
             ),
             const SizedBox(height: AppSpacing.md),
-            AppTextField(
+            PhoneContactField(
               controller: _contactController,
               focusNode: _contactFocus,
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.telephoneNumber],
-              labelText: 'Contact number',
-              hintText: '555 234 5678',
-              helperText: '7 to 15 digits with optional country code',
-              prefixIcon: Icons.phone_outlined,
-              prefixChipText: '+1',
-              isValid: Validators.validateContact(state.userContact) == null,
+              country: activeCountry,
+              digits: state.phoneNumber,
               errorText: state.errors.contact,
-              onChanged: (v) => bloc.add(UserContactChanged(v)),
-              onSubmitted: (_) => bloc.add(const UserDetailsSubmitted()),
+              onCountrySelected: (c) => bloc.add(PhoneCountryChanged(c)),
+              onNumberChanged: (v) => bloc.add(PhoneNumberChanged(v)),
+              onSubmitted: () => bloc.add(const UserDetailsSubmitted()),
             ),
           ],
         );

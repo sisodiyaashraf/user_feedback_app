@@ -21,8 +21,17 @@ abstract final class Validators {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return 'Contact number is required.';
     final digitsOnly = trimmed.replaceAll(RegExp(r'[\s\-\(\)\+]'), '');
-    if (!RegExp(r'^\d{7,15}$').hasMatch(digitsOnly)) {
-      return 'Enter a valid 7 to 15 digit phone number.';
+    if (!RegExp(r'^\d{4,15}$').hasMatch(digitsOnly)) {
+      return 'Enter 4 to 15 digits.';
+    }
+    return null;
+  }
+
+  static String? validatePhoneNumber(String digits) {
+    final clean = digits.replaceAll(RegExp(r'\D'), '');
+    if (clean.isEmpty) return 'Contact number is required.';
+    if (clean.length < 4 || clean.length > 15) {
+      return 'Enter 4 to 15 digits.';
     }
     return null;
   }

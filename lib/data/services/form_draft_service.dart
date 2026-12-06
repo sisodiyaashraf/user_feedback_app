@@ -11,6 +11,9 @@ class FormDraftData {
     this.userName = '',
     this.userEmail = '',
     this.userContact = '',
+    this.countryIso = '',
+    this.dialCode = '',
+    this.phoneNumber = '',
     this.category,
     this.bugTitle = '',
     this.description = '',
@@ -20,6 +23,9 @@ class FormDraftData {
   final String userName;
   final String userEmail;
   final String userContact;
+  final String countryIso;
+  final String dialCode;
+  final String phoneNumber;
   final String? category;
   final String bugTitle;
   final String description;
@@ -29,6 +35,8 @@ class FormDraftData {
       userName.isEmpty &&
       userEmail.isEmpty &&
       userContact.isEmpty &&
+      countryIso.isEmpty &&
+      phoneNumber.isEmpty &&
       (category == null || category!.isEmpty) &&
       bugTitle.isEmpty &&
       description.isEmpty &&
@@ -38,17 +46,18 @@ class FormDraftData {
     'userName': userName,
     'userEmail': userEmail,
     'userContact': userContact,
+    'countryIso': countryIso,
+    'dialCode': dialCode,
+    'phoneNumber': phoneNumber,
     'category': category,
     'bugTitle': bugTitle,
     'description': description,
     'mediaItems': mediaItems
-        .map(
-          (m) => {
-            'uri': m.uri,
-            'type': m.type.name,
-            if (m.displayPath != null) 'displayPath': m.displayPath,
-          },
-        )
+        .map((m) => {
+          'uri': m.uri,
+          'type': m.type.name,
+          if (m.displayPath != null) 'displayPath': m.displayPath,
+        })
         .toList(),
   };
 
@@ -59,18 +68,19 @@ class FormDraftData {
       final uri = raw['uri'] as String? ?? '';
       if (uri.isEmpty) continue;
       if (!uri.startsWith('content://') && !File(uri).existsSync()) continue;
-      items.add(
-        MediaItem(
-          uri: uri,
-          type: MediaType.fromString(raw['type'] as String? ?? 'image'),
-          displayPath: raw['displayPath'] as String?,
-        ),
-      );
+      items.add(MediaItem(
+        uri: uri,
+        type: MediaType.fromString(raw['type'] as String? ?? 'image'),
+        displayPath: raw['displayPath'] as String?,
+      ));
     }
     return FormDraftData(
       userName: json['userName'] as String? ?? '',
       userEmail: json['userEmail'] as String? ?? '',
       userContact: json['userContact'] as String? ?? '',
+      countryIso: json['countryIso'] as String? ?? '',
+      dialCode: json['dialCode'] as String? ?? '',
+      phoneNumber: json['phoneNumber'] as String? ?? '',
       category: json['category'] as String?,
       bugTitle: json['bugTitle'] as String? ?? '',
       description: json['description'] as String? ?? '',
@@ -123,9 +133,7 @@ class FormDraftService {
   Future<void> clearDraft() async {
     try {
       final file = await _draftFile();
-      if (file != null && await file.exists()) {
-        await file.delete();
-      }
+      if (file != null && await file.exists()) await file.delete();
     } catch (_) {}
   }
 }

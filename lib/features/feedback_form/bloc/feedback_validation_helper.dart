@@ -1,4 +1,6 @@
+import '../../../core/data/country_codes.dart';
 import '../../../core/utils/app_logger.dart';
+import '../../../core/utils/phone_input_formatter.dart';
 import '../../../core/utils/validators.dart';
 import 'feedback_form_event.dart';
 import 'feedback_form_state.dart';
@@ -16,10 +18,14 @@ FeedbackFormState reduceFormFieldEvent(
       userEmail: value,
       errors: state.errors.copyWith(clearEmail: true),
     ),
-    UserContactChanged(:final value) => state.copyWith(
-      userContact: value,
+    PhoneCountryChanged(:final country) => state.copyWith(
+      countryIso: country.iso,
+      dialCode: country.dialCode,
+      userContact: formatContactForStorage(country.dialCode, state.phoneNumber),
       errors: state.errors.copyWith(clearContact: true),
     ),
+    PhoneNumberChanged(:final value) => _reducePhoneNumber(state, value),
+    UserContactChanged(:final value) => _reduceLegacyContact(state, value),
     CategorySelected(:final value) => state.copyWith(
       category: value,
       errors: state.errors.copyWith(clearCategory: true),
@@ -36,10 +42,43 @@ FeedbackFormState reduceFormFieldEvent(
   };
 }
 
+FeedbackFormState _reducePhoneNumber(FeedbackFormState state, String raw) {
+  final dialDigits = state.dialCode.replaceAll('+', '');
+  final digits = normalizePhoneInput(raw, dialDigits);
+  return state.copyWith(
+    phoneNumber: digits,
+    userContact: formatContactForStorage(state.dialCode, digits),
+    errors: state.errors.copyWith(clearContact: true),
+  );
+}
+
+FeedbackFormState _reduceLegacyContact(FeedbackFormState state, String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.startsWith('+') && trimmed.contains(' ')) {
+    final spaceIdx = trimmed.indexOf(' ');
+    final codePart = trimmed.substring(0, spaceIdx);
+    final rest = trimmed.substring(spaceIdx + 1);
+    final matched = countryByDialCode(codePart);
+    final dial = matched?.dialCode ?? codePart;
+    final digits = normalizePhoneInput(rest, dial.replaceAll('+', ''));
+    return state.copyWith(
+      countryIso: matched?.iso ?? state.countryIso,
+      dialCode: dial,
+      phoneNumber: digits,
+      userContact: formatContactForStorage(dial, digits),
+      errors: state.errors.copyWith(clearContact: true),
+    );
+  }
+  return _reducePhoneNumber(state, raw);
+}
+
 FeedbackFormState runUserDetailsValidation(FeedbackFormState state) {
   final nameErr = Validators.validateName(state.userName);
   final emailErr = Validators.validateEmail(state.userEmail);
-  final contactErr = Validators.validateContact(state.userContact);
+  final phoneValue = state.phoneNumber.isNotEmpty
+      ? state.phoneNumber
+      : state.userContact;
+  final contactErr = Validators.validatePhoneNumber(phoneValue);
   if (nameErr != null || emailErr != null || contactErr != null) {
     return state.copyWith(
       errors: state.errors.copyWith(

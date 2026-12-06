@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 import 'app_field_affixes.dart';
@@ -19,9 +20,11 @@ class AppTextField extends StatefulWidget {
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.autofillHints,
+    this.inputFormatters,
     this.minLines,
     this.maxLines = 1,
     this.alignLabelWithHint = false,
+    this.scrollPadding = const EdgeInsets.fromLTRB(20, 20, 20, 160),
     this.onChanged,
     this.onSubmitted,
   });
@@ -39,9 +42,11 @@ class AppTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
   final int? minLines;
-  final int maxLines;
+  final int? maxLines;
   final bool alignLabelWithHint;
+  final EdgeInsets scrollPadding;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
@@ -49,39 +54,65 @@ class AppTextField extends StatefulWidget {
   State<AppTextField> createState() => _AppTextFieldState();
 }
 
-class _AppTextFieldState extends State<AppTextField> {
+class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver {
   FocusNode? _ownedFocus;
   bool _hasFocus = false;
   bool _hasText = false;
+  int _lastLength = 0;
 
   FocusNode get _focus => widget.focusNode ?? (_ownedFocus ??= FocusNode());
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _hasFocus = _focus.hasFocus;
     _hasText = widget.controller.text.isNotEmpty;
+    _lastLength = widget.controller.text.length;
     _focus.addListener(_onFocusChanged);
     widget.controller.addListener(_onTextChanged);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _focus.removeListener(_onFocusChanged);
     widget.controller.removeListener(_onTextChanged);
     _ownedFocus?.dispose();
     super.dispose();
   }
 
+  @override
+  void didChangeMetrics() => _ensureFieldVisible();
+
+  void _ensureFieldVisible() {
+    if (!mounted || !_focus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_focus.hasFocus) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 1.0,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   void _onFocusChanged() {
-    if (mounted && _hasFocus != _focus.hasFocus) {
-      setState(() => _hasFocus = _focus.hasFocus);
-    }
+    if (!mounted) return;
+    if (_hasFocus != _focus.hasFocus) setState(() => _hasFocus = _focus.hasFocus);
+    if (_focus.hasFocus) _ensureFieldVisible();
   }
 
   void _onTextChanged() {
-    final nonEmpty = widget.controller.text.isNotEmpty;
-    if (mounted && _hasText != nonEmpty) setState(() => _hasText = nonEmpty);
+    if (!mounted) return;
+    final len = widget.controller.text.length;
+    final nonEmpty = len > 0;
+    if (_hasText != nonEmpty) setState(() => _hasText = nonEmpty);
+    if (_focus.hasFocus && len != _lastLength) _ensureFieldVisible();
+    _lastLength = len;
   }
 
   @override
@@ -100,8 +131,10 @@ class _AppTextFieldState extends State<AppTextField> {
       textInputAction: widget.textInputAction,
       textCapitalization: widget.textCapitalization,
       autofillHints: widget.autofillHints,
+      inputFormatters: widget.inputFormatters,
       minLines: widget.minLines,
       maxLines: widget.maxLines,
+      scrollPadding: widget.scrollPadding,
       onTapOutside: (_) => FocusScope.of(context).unfocus(),
       decoration: InputDecoration(
         labelText: widget.labelText,
@@ -141,9 +174,6 @@ class _AppTextFieldState extends State<AppTextField> {
       style: theme.textTheme.labelMedium?.copyWith(color: errorColor),
     );
     if (disableAnim) return text;
-    return text
-        .animate(key: ValueKey(widget.errorText))
-        .fadeIn(duration: 200.ms)
-        .slideY(begin: -0.15, end: 0);
+    return text.animate(key: ValueKey(widget.errorText)).fadeIn(duration: 200.ms).slideY(begin: -0.15, end: 0);
   }
 }

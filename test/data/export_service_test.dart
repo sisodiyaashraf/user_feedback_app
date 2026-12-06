@@ -142,6 +142,21 @@ void main() {
       expect(location, 'Download/UserFeedback/feedback_export_20261204_200510.csv');
     });
 
+    test('preserves +91 phone numbers in User Details without formula mangling', () {
+      final entry = FeedbackEntry(
+        ownerEmail: 'owner@example.com',
+        userName: 'Asha Rao',
+        userEmail: 'asha@example.com',
+        userContact: '+91 1234567890',
+        bugTitle: 'Demo bug',
+        description: 'Details',
+        deviceModel: 'RMX5110 (Android 16)',
+        createdAt: DateTime(2026, 12, 6),
+      );
+      final decoded = csv.decode(exportService.buildCsv([entry]));
+      expect(decoded[1][1], 'Asha Rao | asha@example.com | +91 1234567890');
+    });
+
     test('neutralizes CSV formula injection with quotes, commas, and newlines', () {
       final hostile = [
         FeedbackEntry(

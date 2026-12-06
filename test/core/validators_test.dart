@@ -15,11 +15,15 @@ void main() {
       expect(Validators.validateEmail('alex@example.com'), isNull);
     });
 
-    test('validates phone contact format', () {
+    test('validates phone contact format (4-15 digits, any number)', () {
       expect(Validators.validateContact(''), isNotNull);
       expect(Validators.validateContact('123'), isNotNull);
       expect(Validators.validateContact('abc-1234'), isNotNull);
+      expect(Validators.validateContact('1234'), isNull);
+      expect(Validators.validateContact('0000000000'), isNull);
+      expect(Validators.validateContact('1234567890'), isNull);
       expect(Validators.validateContact('+1 (555) 234-5678'), isNull);
+      expect(Validators.validatePhoneNumber('1234567890123456'), isNotNull);
     });
   });
 }

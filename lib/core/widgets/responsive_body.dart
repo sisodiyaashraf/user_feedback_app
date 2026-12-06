@@ -8,15 +8,19 @@ class ResponsiveBody extends StatelessWidget {
     required this.child,
     this.centerVertically = false,
     this.bottomPadding = AppSpacing.md,
+    this.isKeyboardOpen = false,
   });
 
   final Widget child;
   final bool centerVertically;
   final double bottomPadding;
+  final bool isKeyboardOpen;
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final unconsumedInset = MediaQuery.viewInsetsOf(context).bottom;
+    final resolvedBottom =
+        (isKeyboardOpen ? AppSpacing.lg : bottomPadding) + unconsumedInset;
 
     return SafeArea(
       child: GestureDetector(
@@ -25,9 +29,7 @@ class ResponsiveBody extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              padding: AppSpacing.screenPadding.copyWith(
-                bottom: bottomPadding + (bottomInset > 0 ? AppSpacing.sm : 0),
-              ),
+              padding: AppSpacing.screenPadding.copyWith(bottom: resolvedBottom),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: ConstrainedBox(
                 constraints: BoxConstraints(

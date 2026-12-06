@@ -101,9 +101,11 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
               controller: _descriptionController,
               focusNode: _descriptionFocus,
               minLines: 5,
-              maxLines: 10,
+              maxLines: null,
               textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.newline,
               keyboardType: TextInputType.multiline,
+              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
               labelText: 'Detailed description',
               hintText:
                   'Describe steps to reproduce, expected vs. actual result...',

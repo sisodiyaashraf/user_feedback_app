@@ -17,7 +17,7 @@ import '../../auth/bloc/auth_state.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
 import '../../feedback_form/bloc/feedback_form_state.dart';
-import '../widgets/device_info_chip.dart';
+import '../widgets/entries_today_chip.dart';
 import '../widgets/owner_app_bar_menu.dart';
 import '../widgets/user_details_form.dart';
 
@@ -47,6 +47,7 @@ class UserDetailsScreen extends StatelessWidget {
         : 'U';
     final colors = Theme.of(context).colorScheme;
     final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     final avatar = CircleAvatar(
       radius: 20,
@@ -60,6 +61,7 @@ class UserDetailsScreen extends StatelessWidget {
     const formCard = AppSurfaceCard(child: UserDetailsForm());
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: const Text('User Details'),
         actions: const [OwnerAppBarMenu()],
@@ -81,6 +83,7 @@ class UserDetailsScreen extends StatelessWidget {
             Positioned.fill(
               child: ResponsiveBody(
                 bottomPadding: 108,
+                isKeyboardOpen: isKeyboardOpen,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -93,14 +96,12 @@ class UserDetailsScreen extends StatelessWidget {
                     const SizedBox(height: AppSpacing.sm),
                     BlocBuilder<FeedbackFormBloc, FeedbackFormState>(
                       buildWhen: (prev, curr) =>
-                          prev.deviceModel != curr.deviceModel ||
                           prev.entriesToday != curr.entriesToday,
                       builder: (context, state) {
                         return Wrap(
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
                           children: [
-                            DeviceInfoChip(deviceModel: state.deviceModel),
                             EntriesTodayChip(count: state.entriesToday),
                           ],
                         );
@@ -121,6 +122,7 @@ class UserDetailsScreen extends StatelessWidget {
             Align(
               alignment: Alignment.bottomCenter,
               child: StickyBottomBar(
+                isKeyboardOpen: isKeyboardOpen,
                 child: AnimatedPrimaryButton(
                   label: 'Continue',
                   icon: Icons.arrow_forward_rounded,

@@ -1,66 +1,19 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../core/errors/app_failure.dart';
 import '../../../data/models/media_item.dart';
-import '../../../data/models/submission_summary.dart';
 import 'feedback_form_errors.dart';
+import 'submission_status.dart';
 
-sealed class SubmissionStatus extends Equatable {
-  const SubmissionStatus();
-
-  @override
-  List<Object?> get props => [];
-}
-
-final class SubmissionIdle extends SubmissionStatus {
-  const SubmissionIdle();
-}
-
-final class SubmissionInProgress extends SubmissionStatus {
-  const SubmissionInProgress(
-    this.attemptNumber, {
-    this.progressLabel,
-    this.progressValue,
-  });
-
-  final int attemptNumber;
-  final String? progressLabel;
-  final double? progressValue;
-
-  @override
-  List<Object?> get props => [attemptNumber, progressLabel, progressValue];
-}
-
-final class SubmissionSuccess extends SubmissionStatus {
-  const SubmissionSuccess({
-    required this.submissionId,
-    required this.attemptNumber,
-    required this.summary,
-  });
-
-  final int submissionId;
-  final int attemptNumber;
-  final SubmissionSummary summary;
-
-  @override
-  List<Object?> get props => [submissionId, attemptNumber, summary];
-}
-
-final class SubmissionFailure extends SubmissionStatus {
-  const SubmissionFailure({required this.failure, required this.attemptNumber});
-
-  final AppFailure failure;
-  final int attemptNumber;
-
-  @override
-  List<Object?> get props => [failure, attemptNumber];
-}
+export 'submission_status.dart';
 
 final class FeedbackFormState extends Equatable {
   const FeedbackFormState({
     this.userName = '',
     this.userEmail = '',
     this.userContact = '',
+    this.countryIso = '',
+    this.dialCode = '+91',
+    this.phoneNumber = '',
     this.category,
     this.bugTitle = '',
     this.description = '',
@@ -88,6 +41,9 @@ final class FeedbackFormState extends Equatable {
   final String userName;
   final String userEmail;
   final String userContact;
+  final String countryIso;
+  final String dialCode;
+  final String phoneNumber;
   final String? category;
   final String bugTitle;
   final String description;
@@ -108,6 +64,9 @@ final class FeedbackFormState extends Equatable {
     String? userName,
     String? userEmail,
     String? userContact,
+    String? countryIso,
+    String? dialCode,
+    String? phoneNumber,
     String? category,
     String? bugTitle,
     String? description,
@@ -127,6 +86,9 @@ final class FeedbackFormState extends Equatable {
       userName: userName ?? this.userName,
       userEmail: userEmail ?? this.userEmail,
       userContact: userContact ?? this.userContact,
+      countryIso: countryIso ?? this.countryIso,
+      dialCode: dialCode ?? this.dialCode,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
       category: category ?? this.category,
       bugTitle: bugTitle ?? this.bugTitle,
       description: description ?? this.description,
@@ -151,6 +113,9 @@ final class FeedbackFormState extends Equatable {
     userName,
     userEmail,
     userContact,
+    countryIso,
+    dialCode,
+    phoneNumber,
     category,
     bugTitle,
     description,

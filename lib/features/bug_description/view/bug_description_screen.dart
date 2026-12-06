@@ -23,9 +23,11 @@ class BugDescriptionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     const formCard = AppSurfaceCard(child: BugDescriptionForm());
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         leading: Navigator.of(context).canPop() ? const AppBackButton() : null,
         title: const Text('Describe Issue'),
@@ -47,6 +49,7 @@ class BugDescriptionScreen extends StatelessWidget {
             Positioned.fill(
               child: ResponsiveBody(
                 bottomPadding: 108,
+                isKeyboardOpen: isKeyboardOpen,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -73,6 +76,7 @@ class BugDescriptionScreen extends StatelessWidget {
                 buildWhen: (prev, curr) => prev.category != curr.category,
                 builder: (context, state) {
                   return StickyBottomBar(
+                    isKeyboardOpen: isKeyboardOpen,
                     child: AnimatedPrimaryButton(
                       label: 'Continue to Media',
                       icon: Icons.arrow_forward_rounded,

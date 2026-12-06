@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/data/country_code.dart';
 import '../../../data/models/media_item.dart';
 
 enum MediaPickKind { galleryImage, cameraImage, galleryVideo }
@@ -31,6 +32,20 @@ final class UserEmailChanged extends FeedbackFormEvent {
 
 final class UserContactChanged extends FeedbackFormEvent {
   const UserContactChanged(this.value);
+  final String value;
+  @override
+  List<Object?> get props => [value];
+}
+
+final class PhoneCountryChanged extends FeedbackFormEvent {
+  const PhoneCountryChanged(this.country);
+  final CountryCode country;
+  @override
+  List<Object?> get props => [country.iso, country.dialCode];
+}
+
+final class PhoneNumberChanged extends FeedbackFormEvent {
+  const PhoneNumberChanged(this.value);
   final String value;
   @override
   List<Object?> get props => [value];

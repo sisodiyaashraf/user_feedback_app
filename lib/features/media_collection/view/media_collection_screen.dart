@@ -27,6 +27,7 @@ class MediaCollectionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
       listenWhen: (prev, curr) =>
@@ -99,6 +100,7 @@ class MediaCollectionScreen extends StatelessWidget {
         return PopScope(
           canPop: !isSubmitting,
           child: Scaffold(
+            resizeToAvoidBottomInset: true,
             appBar: AppBar(
               leading: !isSubmitting && Navigator.of(context).canPop()
                   ? const AppBackButton()
@@ -113,6 +115,7 @@ class MediaCollectionScreen extends StatelessWidget {
                     absorbing: isSubmitting,
                     child: ResponsiveBody(
                       bottomPadding: 108,
+                      isKeyboardOpen: isKeyboardOpen,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -141,6 +144,7 @@ class MediaCollectionScreen extends StatelessWidget {
                 Align(
                   alignment: Alignment.bottomCenter,
                   child: StickyBottomBar(
+                    isKeyboardOpen: isKeyboardOpen,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -153,16 +157,10 @@ class MediaCollectionScreen extends StatelessWidget {
                           const SizedBox(height: AppSpacing.sm),
                         ],
                         AnimatedPrimaryButton(
-                          label: failureMsg != null
-                              ? 'Retry Submit'
-                              : 'Submit Feedback',
-                          icon: failureMsg != null
-                              ? Icons.refresh_rounded
-                              : Icons.check_rounded,
+                          label: failureMsg != null ? 'Retry Submit' : 'Submit Feedback',
+                          icon: failureMsg != null ? Icons.refresh_rounded : Icons.check_rounded,
                           isLoading: isSubmitting,
-                          onPressed: isSubmitting
-                              ? null
-                              : () => bloc.add(const FeedbackSubmitted()),
+                          onPressed: isSubmitting ? null : () => bloc.add(const FeedbackSubmitted()),
                         ),
                       ],
                     ),

@@ -5,15 +5,24 @@ import 'package:flutter/material.dart';
 import '../theme/app_spacing.dart';
 
 class StickyBottomBar extends StatelessWidget {
-  const StickyBottomBar({super.key, required this.child});
+  const StickyBottomBar({
+    super.key,
+    required this.child,
+    this.isKeyboardOpen = false,
+  });
 
   final Widget child;
+  final bool isKeyboardOpen;
 
   @override
   Widget build(BuildContext context) {
     final bg = Theme.of(context).scaffoldBackgroundColor;
     final disableAnim = MediaQuery.disableAnimationsOf(context);
     final isCompactHeight = MediaQuery.sizeOf(context).height < 460;
+    final dur = disableAnim
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+
     final bar = Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -45,11 +54,28 @@ class StickyBottomBar extends StatelessWidget {
       ),
     );
 
-    if (disableAnim) return bar;
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: bar,
+    final blurred = disableAnim
+        ? bar
+        : ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+              child: bar,
+            ),
+          );
+
+    return IgnorePointer(
+      ignoring: isKeyboardOpen,
+      child: AnimatedSize(
+        duration: dur,
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.bottomCenter,
+        child: AnimatedOpacity(
+          opacity: isKeyboardOpen ? 0.0 : 1.0,
+          duration: dur,
+          child: isKeyboardOpen
+              ? const SizedBox(width: double.infinity, height: 0)
+              : blurred,
+        ),
       ),
     );
   }
