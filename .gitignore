@@ -44,11 +44,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Firebase & Android signing secrets
-android/app/google-services.json
-lib/firebase_options.dart
-android/key.properties
+# Firebase public config (google-services.json, firebase_options.dart) and
+# throwaway assignment keystore/key.properties ARE committed so anyone can build.
 android/local.properties
 local.properties
 *.jks
+!android/app/feedback_hub_assignment.jks
 *.keystore

@@ -49,14 +49,14 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
           prev.userEmail != curr.userEmail ||
           prev.userContact != curr.userContact,
       listener: (context, state) {
-        if (state.userName.isEmpty && _nameController.text.isNotEmpty) {
-          _nameController.clear();
+        if (state.userName != _nameController.text) {
+          _nameController.text = state.userName;
         }
-        if (state.userEmail.isEmpty && _emailController.text.isNotEmpty) {
-          _emailController.clear();
+        if (state.userEmail != _emailController.text) {
+          _emailController.text = state.userEmail;
         }
-        if (state.userContact.isEmpty && _contactController.text.isNotEmpty) {
-          _contactController.clear();
+        if (state.userContact != _contactController.text) {
+          _contactController.text = state.userContact;
         }
       },
       builder: (context, state) {

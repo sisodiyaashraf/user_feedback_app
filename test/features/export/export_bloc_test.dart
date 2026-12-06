@@ -45,6 +45,7 @@ class _FakeMediaStoreChannel extends MediaStoreChannel {
     String? sourcePath,
     Uint8List? bytes,
     String subFolder = '',
+    void Function(double progress)? onProgress,
   }) async {
     saveCalls += 1;
     return SavedMediaStoreFile(

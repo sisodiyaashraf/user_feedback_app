@@ -11,6 +11,7 @@ import '../../../data/services/device_service.dart';
 import '../../../data/services/media_service.dart';
 import 'feedback_form_event.dart';
 import 'feedback_form_state.dart';
+import 'feedback_media_helper.dart';
 
 Future<MediaItem?> pickMediaByKind(
   MediaService mediaService,
@@ -63,6 +64,7 @@ Future<FeedbackFormState> runFeedbackSubmission({
   required DeviceService deviceService,
   required AuthService authService,
   required FeedbackRepository feedbackRepository,
+  void Function(String label, double? progress)? onProgress,
 }) async {
   try {
     final result = await persistFeedbackForm(
@@ -71,6 +73,7 @@ Future<FeedbackFormState> runFeedbackSubmission({
       deviceService: deviceService,
       authService: authService,
       feedbackRepository: feedbackRepository,
+      onProgress: onProgress,
     );
     return state.copyWith(
       attemptCount: attemptNumber,
@@ -112,6 +115,7 @@ Future<FeedbackSaveResult> persistFeedbackForm({
   required DeviceService deviceService,
   required AuthService authService,
   required FeedbackRepository feedbackRepository,
+  void Function(String label, double? progress)? onProgress,
 }) async {
   final ownerEmail = authService.currentUserEmail;
   if (ownerEmail == null || ownerEmail.isEmpty) {
@@ -121,12 +125,11 @@ Future<FeedbackSaveResult> persistFeedbackForm({
     );
   }
 
-  final savedMedia = <MediaItem>[];
-  for (var i = 0; i < state.mediaItems.length; i++) {
-    savedMedia.add(
-      await mediaService.saveToPublicDownloads(state.mediaItems[i], index: i),
-    );
-  }
+  final savedMedia = await saveStagedMediaAttachments(
+    items: state.mediaItems,
+    mediaService: mediaService,
+    onProgress: onProgress,
+  );
 
   final device = state.deviceModel.isNotEmpty
       ? state.deviceModel

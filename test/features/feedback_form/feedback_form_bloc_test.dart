@@ -28,6 +28,7 @@ class _FakeMediaService extends MediaService {
   Future<MediaItem> saveToPublicDownloads(
     MediaItem item, {
     int index = 0,
+    void Function(double progress)? onProgress,
   }) async {
     if (shouldFailOnSave) {
       throw Exception('MediaStore write failed');

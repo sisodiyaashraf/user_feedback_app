@@ -50,12 +50,11 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
           prev.bugTitle != curr.bugTitle ||
           prev.description != curr.description,
       listener: (context, state) {
-        if (state.bugTitle.isEmpty && _titleController.text.isNotEmpty) {
-          _titleController.clear();
+        if (state.bugTitle != _titleController.text) {
+          _titleController.text = state.bugTitle;
         }
-        if (state.description.isEmpty &&
-            _descriptionController.text.isNotEmpty) {
-          _descriptionController.clear();
+        if (state.description != _descriptionController.text) {
+          _descriptionController.text = state.description;
         }
       },
       builder: (context, state) {

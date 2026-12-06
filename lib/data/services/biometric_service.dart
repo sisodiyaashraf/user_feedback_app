@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../../core/utils/app_logger.dart';
@@ -41,6 +42,14 @@ class BiometricService {
       final mapped = _mapLocalAuthException(error);
       AppLogger.bio('result=${mapped.status.name} code=${error.code.name}');
       return mapped;
+    } on PlatformException catch (error) {
+      AppLogger.bio('result=platform_error code=${error.code}');
+      return BiometricAuthResult(
+        status: BiometricAuthStatus.failed,
+        errorMessage: error.message?.isNotEmpty == true
+            ? error.message!
+            : 'Authentication could not be started on this device.',
+      );
     }
   }
 

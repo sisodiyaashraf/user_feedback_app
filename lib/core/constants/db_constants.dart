@@ -1,6 +1,6 @@
 abstract final class DbConstants {
   static const String databaseName = 'user_feedback.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   static const String feedbackTable = 'feedback';
   static const String mediaTable = 'media';
@@ -19,6 +19,7 @@ abstract final class DbConstants {
   static const String colFeedbackId = 'feedback_id';
   static const String colUri = 'uri';
   static const String colType = 'type';
+  static const String colDisplayPath = 'display_path';
 
   static const String createFeedbackTableSql =
       '''
@@ -43,6 +44,7 @@ abstract final class DbConstants {
       $colFeedbackId INTEGER NOT NULL,
       $colUri TEXT NOT NULL,
       $colType TEXT NOT NULL,
+      $colDisplayPath TEXT,
       FOREIGN KEY ($colFeedbackId) REFERENCES $feedbackTable ($colId) ON DELETE CASCADE
     )
   ''';

@@ -34,6 +34,7 @@ class MediaService {
   Future<MediaItem> saveToPublicDownloads(
     MediaItem item, {
     int index = 0,
+    void Function(double progress)? onProgress,
   }) async {
     if (item.uri.startsWith('content://')) {
       return item;
@@ -49,11 +50,20 @@ class MediaService {
       mimeType: _resolveMimeType(safeExt, item.type),
       sourcePath: item.uri,
       subFolder: _mediaSubFolder,
+      onProgress: onProgress,
     );
 
-    final resolvedUri = saved.uri.isNotEmpty ? saved.uri : saved.displayPath;
-    AppLogger.media('saved uri=$resolvedUri name=$fileName');
-    return MediaItem(uri: resolvedUri, type: item.type);
+    final fallbackDisplay = '$_mediaSubFolder/$fileName';
+    final displayPath = saved.displayPath.isNotEmpty
+        ? saved.displayPath
+        : 'Download/$fallbackDisplay';
+    final resolvedUri = saved.uri.isNotEmpty ? saved.uri : displayPath;
+    AppLogger.media('saved uri=$resolvedUri path=$displayPath');
+    return MediaItem(
+      uri: resolvedUri,
+      type: item.type,
+      displayPath: displayPath,
+    );
   }
 
   String _resolveMimeType(String extension, MediaType type) {

@@ -95,9 +95,12 @@ class ExportService {
   }
 
   String _formatDescriptionAndMedia(FeedbackEntry entry) {
+    final links = entry.mediaDisplayPaths.isNotEmpty
+        ? entry.mediaDisplayPaths
+        : entry.mediaPaths;
     return [
       if (entry.description.isNotEmpty) entry.description,
-      ...entry.mediaPaths,
+      ...links,
     ].join(' | ');
   }
 }

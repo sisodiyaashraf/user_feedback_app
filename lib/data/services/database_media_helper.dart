@@ -20,8 +20,22 @@ Future<void> upgradeFeedbackDatabase(
         'ADD COLUMN ${DbConstants.colCategory} TEXT',
       );
     }
-    AppLogger.db('migrated schema v$oldVersion -> v$newVersion');
   }
+  if (oldVersion < 3) {
+    final mediaCols = await db.rawQuery(
+      'PRAGMA table_info(${DbConstants.mediaTable})',
+    );
+    final hasDisplay = mediaCols.any(
+      (c) => c['name'] == DbConstants.colDisplayPath,
+    );
+    if (!hasDisplay) {
+      await db.execute(
+        'ALTER TABLE ${DbConstants.mediaTable} '
+        'ADD COLUMN ${DbConstants.colDisplayPath} TEXT',
+      );
+    }
+  }
+  AppLogger.db('migrated schema v$oldVersion -> v$newVersion');
 }
 
 MediaItem inferMediaItemFromPath(String path) {

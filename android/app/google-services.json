@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "343361398461",
+    "project_id": "user-feedback-app-10b90",
+    "storage_bucket": "user-feedback-app-10b90.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:343361398461:android:21dca3ca481545c58db9d4",
+        "android_client_info": {
+          "package_name": "com.example.user_feedback_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "343361398461-pphu0ecqs0njsooan3vs9kg5jlo25ur8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.user_feedback_app",
+            "certificate_hash": "cd58f988317fda6fbe77b2cf9683c2d835135d27"
+          }
+        },
+        {
+          "client_id": "343361398461-n14o8du756lehd6af8ishun32drri50u.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBFLiN7Z0h_WTGTj6OiTSuNe-hQcDIXO4w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "343361398461-n14o8du756lehd6af8ishun32drri50u.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -3,17 +3,16 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/utils/app_logger.dart';
+import 'auth_error_mapper.dart';
+import 'media_store_channel.dart';
 
-class AuthException implements Exception {
-  const AuthException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
+export 'auth_error_mapper.dart' show AuthException;
 
 class AuthService {
+  AuthService({MediaStoreChannel? mediaStoreChannel})
+    : _mediaStore = mediaStoreChannel ?? MediaStoreChannel();
+
+  final MediaStoreChannel _mediaStore;
   bool _googleInitialized = false;
 
   FirebaseAuth? get _auth =>
@@ -36,6 +35,14 @@ class AuthService {
       );
     }
 
+    final playStatus = await _mediaStore.checkPlayServices();
+    if (!playStatus.available) {
+      AppLogger.auth('playServices=unavailable status=${playStatus.statusName}');
+      throw const AuthException(
+        'Google Play Services is missing or outdated on this device.',
+      );
+    }
+
     await _ensureGoogleInitialized();
 
     try {
@@ -51,15 +58,13 @@ class AuthService {
       );
       return userCredential.user;
     } on GoogleSignInException catch (error) {
-      if (error.code == GoogleSignInExceptionCode.canceled) {
-        AppLogger.auth('signIn canceled by user');
-        return null;
-      }
-      AppLogger.auth('signIn google error code=${error.code.name}');
-      throw AuthException(error.description ?? 'Google Sign-In failed.');
+      final mapped = mapGoogleSignInException(error);
+      if (mapped == null) return null;
+      throw mapped;
     } on FirebaseAuthException catch (error) {
-      AppLogger.auth('signIn firebase error code=${error.code}');
-      throw AuthException(error.message ?? 'Firebase authentication failed.');
+      throw mapFirebaseAuthException(error);
+    } catch (error) {
+      throw mapUnexpectedAuthError(error);
     }
   }
 
@@ -71,9 +76,7 @@ class AuthService {
   }
 
   Future<void> _ensureGoogleInitialized() async {
-    if (_googleInitialized) {
-      return;
-    }
+    if (_googleInitialized) return;
     await GoogleSignIn.instance.initialize();
     _googleInitialized = true;
   }

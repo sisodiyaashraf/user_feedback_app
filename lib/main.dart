@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +8,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'app.dart';
 import 'core/di/service_locator.dart';
 import 'core/utils/app_bloc_observer.dart';
+import 'core/utils/env_diagnostics.dart';
+import 'data/services/biometric_service.dart';
+import 'data/services/device_service.dart';
+import 'data/services/media_store_channel.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -13,6 +19,15 @@ Future<void> main() async {
   _installGlobalErrorHandlers();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await setupServiceLocator();
+  if (kDebugMode) {
+    unawaited(
+      logDebugEnvironment(
+        mediaStoreChannel: sl<MediaStoreChannel>(),
+        deviceService: sl<DeviceService>(),
+        biometricService: sl<BiometricService>(),
+      ),
+    );
+  }
   Bloc.observer = AppBlocObserver();
   runApp(const UserFeedbackApp());
 }

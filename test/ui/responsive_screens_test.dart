@@ -44,8 +44,7 @@ class _FakeFeedbackRepository implements FeedbackRepository {
   Future<FeedbackEntry?> getFeedbackById(int id) async => null;
 
   @override
-  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async =>
-      const [];
+  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async => const [];
 
   @override
   Future<int> insertFeedback(
@@ -72,10 +71,22 @@ void main() {
     WidgetTester tester, {
     required Size size,
     required Widget screen,
+    ThemeMode themeMode = ThemeMode.light,
+    TextScaler textScaler = TextScaler.noScaling,
+    EdgeInsets padding = EdgeInsets.zero,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.padding = FakeViewPadding(
+      top: padding.top,
+      bottom: padding.bottom,
+      left: padding.left,
+      right: padding.right,
+    );
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetPadding();
+    });
 
     final repo = _FakeFeedbackRepository();
     final authService = _FakeAuthService();
@@ -85,17 +96,12 @@ void main() {
         providers: [
           BlocProvider(create: (_) => AuthBloc(authService: authService)),
           BlocProvider(
-            create: (_) =>
-                FeedbackFormBloc(
-                  deviceService: _FakeDeviceService(),
-                  feedbackRepository: repo,
-                  authService: authService,
-                  mediaService: MediaService(),
-                )..add(
-                  const MediaAdded(
-                    MediaItem(uri: 'content://media/1', type: MediaType.image),
-                  ),
-                ),
+            create: (_) => FeedbackFormBloc(
+              deviceService: _FakeDeviceService(),
+              feedbackRepository: repo,
+              authService: authService,
+              mediaService: MediaService(),
+            )..add(const MediaAdded(MediaItem(uri: 'content://media/1', type: MediaType.image))),
           ),
           BlocProvider(
             create: (_) => ExportBloc(
@@ -110,6 +116,11 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+            child: child!,
+          ),
           home: screen,
         ),
       ),
@@ -141,5 +152,19 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      '${screenEntry.key} handles dark mode, 2.0x font scale, and 3-button nav insets at 360x640',
+      (tester) async {
+        await pumpResponsiveScreen(
+          tester,
+          size: const Size(360, 640),
+          screen: screenEntry.value,
+          themeMode: ThemeMode.dark,
+          textScaler: const TextScaler.linear(2.0),
+          padding: const EdgeInsets.only(top: 32, bottom: 48),
+        );
+      },
+    );
   }
 }

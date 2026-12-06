@@ -8,6 +8,7 @@ abstract final class AppLogger {
   static void export(String message) => _log('EXPORT', message);
   static void bio(String message) => _log('BIO', message);
   static void nav(String message) => _log('NAV', message);
+  static void env(String message) => _log('ENV', message);
 
   static void _log(String tag, String message) {
     if (kDebugMode) {

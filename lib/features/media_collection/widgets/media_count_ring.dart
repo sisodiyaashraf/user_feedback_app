@@ -62,3 +62,34 @@ class MediaCountRing extends StatelessWidget {
     );
   }
 }
+
+class MediaSubmitProgress extends StatelessWidget {
+  const MediaSubmitProgress({
+    super.key,
+    required this.label,
+    this.progress,
+  });
+
+  final String label;
+  final double? progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(value: progress, minHeight: 4),
+        ),
+      ],
+    );
+  }
+}

@@ -12,6 +12,7 @@ class FeedbackEntry extends Equatable {
     required this.description,
     required this.deviceModel,
     this.mediaPaths = const [],
+    this.mediaDisplayPaths = const [],
     required this.createdAt,
   });
 
@@ -25,6 +26,7 @@ class FeedbackEntry extends Equatable {
   final String description;
   final String deviceModel;
   final List<String> mediaPaths;
+  final List<String> mediaDisplayPaths;
   final DateTime createdAt;
 
   Map<String, Object?> toMap() => {
@@ -43,6 +45,7 @@ class FeedbackEntry extends Equatable {
   factory FeedbackEntry.fromMap(
     Map<String, Object?> map, {
     List<String> mediaPaths = const [],
+    List<String> mediaDisplayPaths = const [],
   }) {
     return FeedbackEntry(
       id: map['id'] as int?,
@@ -55,6 +58,7 @@ class FeedbackEntry extends Equatable {
       description: map['description'] as String? ?? '',
       deviceModel: map['device_model'] as String? ?? '',
       mediaPaths: List<String>.unmodifiable(mediaPaths),
+      mediaDisplayPaths: List<String>.unmodifiable(mediaDisplayPaths),
       createdAt:
           DateTime.tryParse(map['created_at'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
@@ -72,6 +76,7 @@ class FeedbackEntry extends Equatable {
     String? description,
     String? deviceModel,
     List<String>? mediaPaths,
+    List<String>? mediaDisplayPaths,
     DateTime? createdAt,
   }) {
     return FeedbackEntry(
@@ -85,6 +90,7 @@ class FeedbackEntry extends Equatable {
       description: description ?? this.description,
       deviceModel: deviceModel ?? this.deviceModel,
       mediaPaths: mediaPaths ?? this.mediaPaths,
+      mediaDisplayPaths: mediaDisplayPaths ?? this.mediaDisplayPaths,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -101,6 +107,7 @@ class FeedbackEntry extends Equatable {
     description,
     deviceModel,
     mediaPaths,
+    mediaDisplayPaths,
     createdAt,
   ];
 }

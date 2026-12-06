@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
@@ -94,6 +95,8 @@ class ExportBloc extends Bloc<ExportEvent, ExportState> {
       AppLogger.export('biometric=success entries=${entries.length}');
       final path = await _exportService.exportFeedbackToCsv(entries);
       emit(ExportSuccess(path));
+    } on AppFailure catch (failure) {
+      emit(ExportFailure(failure.message));
     } catch (_) {
       emit(const ExportFailure('Failed to export CSV to Downloads.'));
     }

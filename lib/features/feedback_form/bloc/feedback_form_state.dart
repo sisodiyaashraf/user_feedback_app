@@ -17,12 +17,18 @@ final class SubmissionIdle extends SubmissionStatus {
 }
 
 final class SubmissionInProgress extends SubmissionStatus {
-  const SubmissionInProgress(this.attemptNumber);
+  const SubmissionInProgress(
+    this.attemptNumber, {
+    this.progressLabel,
+    this.progressValue,
+  });
 
   final int attemptNumber;
+  final String? progressLabel;
+  final double? progressValue;
 
   @override
-  List<Object?> get props => [attemptNumber];
+  List<Object?> get props => [attemptNumber, progressLabel, progressValue];
 }
 
 final class SubmissionSuccess extends SubmissionStatus {

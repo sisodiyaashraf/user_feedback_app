@@ -15,7 +15,7 @@ class StepProgressBar extends StatelessWidget implements PreferredSizeWidget {
   static const _labels = <String>['Details', 'Issue', 'Media'];
 
   @override
-  Size get preferredSize => const Size.fromHeight(44);
+  Size get preferredSize => const Size.fromHeight(52);
 
   @override
   Widget build(BuildContext context) {

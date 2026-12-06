@@ -66,6 +66,7 @@ class DatabaseService {
             feedbackId: feedbackId,
             uri: item.uri,
             type: item.type,
+            displayPath: item.displayPath,
           ).toMap(),
         );
       }
@@ -91,6 +92,7 @@ class DatabaseService {
     return FeedbackEntry.fromMap(
       rows.first,
       mediaPaths: media.map((m) => m.uri).toList(),
+      mediaDisplayPaths: media.map((m) => m.readablePath).toList(),
     );
   }
 
@@ -104,7 +106,8 @@ class DatabaseService {
     );
     if (rows.isEmpty) return const [];
     final ids = rows.map((r) => r[DbConstants.colId]).whereType<int>().toList();
-    final mediaMap = <int, List<String>>{};
+    final mediaUriMap = <int, List<String>>{};
+    final mediaDisplayMap = <int, List<String>>{};
     if (ids.isNotEmpty) {
       final placeholders = List.filled(ids.length, '?').join(',');
       final mediaRows = await db.query(
@@ -116,7 +119,8 @@ class DatabaseService {
       for (final row in mediaRows) {
         final item = MediaItem.fromMap(row);
         if (item.feedbackId != null) {
-          mediaMap.putIfAbsent(item.feedbackId!, () => []).add(item.uri);
+          mediaUriMap.putIfAbsent(item.feedbackId!, () => []).add(item.uri);
+          mediaDisplayMap.putIfAbsent(item.feedbackId!, () => []).add(item.readablePath);
         }
       }
     }
@@ -124,7 +128,8 @@ class DatabaseService {
         .map(
           (r) => FeedbackEntry.fromMap(
             r,
-            mediaPaths: mediaMap[r[DbConstants.colId]] ?? const [],
+            mediaPaths: mediaUriMap[r[DbConstants.colId]] ?? const [],
+            mediaDisplayPaths: mediaDisplayMap[r[DbConstants.colId]] ?? const [],
           ),
         )
         .toList();

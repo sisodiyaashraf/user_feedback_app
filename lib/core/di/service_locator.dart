@@ -7,6 +7,7 @@ import '../../data/services/biometric_service.dart';
 import '../../data/services/database_service.dart';
 import '../../data/services/device_service.dart';
 import '../../data/services/export_service.dart';
+import '../../data/services/form_draft_service.dart';
 import '../../data/services/media_service.dart';
 import '../../data/services/media_store_channel.dart';
 import '../../features/auth/bloc/auth_bloc.dart';
@@ -32,6 +33,7 @@ Future<void> setupServiceLocator() async {
     )
     ..registerLazySingleton<BiometricService>(BiometricService.new)
     ..registerLazySingleton<DeviceService>(DeviceService.new)
+    ..registerLazySingleton<FormDraftService>(FormDraftService.new)
     ..registerFactory<AuthBloc>(() => AuthBloc(authService: sl<AuthService>()))
     ..registerFactory<FeedbackFormBloc>(
       () => FeedbackFormBloc(
@@ -39,6 +41,7 @@ Future<void> setupServiceLocator() async {
         feedbackRepository: sl<FeedbackRepository>(),
         authService: sl<AuthService>(),
         mediaService: sl<MediaService>(),
+        draftService: sl<FormDraftService>(),
       ),
     )
     ..registerFactory<ThankYouBloc>(ThankYouBloc.new)

@@ -54,6 +54,12 @@ class MediaCollectionScreen extends StatelessWidget {
         final bloc = context.read<FeedbackFormBloc>();
         final status = state.submissionStatus;
         final isSubmitting = status is SubmissionInProgress;
+        final progressLabel = status is SubmissionInProgress
+            ? status.progressLabel
+            : null;
+        final progressValue = status is SubmissionInProgress
+            ? status.progressValue
+            : null;
         final failureMsg = status is SubmissionFailure
             ? status.failure.message
             : null;
@@ -135,17 +141,30 @@ class MediaCollectionScreen extends StatelessWidget {
                 Align(
                   alignment: Alignment.bottomCenter,
                   child: StickyBottomBar(
-                    child: AnimatedPrimaryButton(
-                      label: failureMsg != null
-                          ? 'Retry Submit'
-                          : 'Submit Feedback',
-                      icon: failureMsg != null
-                          ? Icons.refresh_rounded
-                          : Icons.check_rounded,
-                      isLoading: isSubmitting,
-                      onPressed: isSubmitting
-                          ? null
-                          : () => bloc.add(const FeedbackSubmitted()),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (isSubmitting && progressLabel != null) ...[
+                          MediaSubmitProgress(
+                            label: progressLabel,
+                            progress: progressValue,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                        ],
+                        AnimatedPrimaryButton(
+                          label: failureMsg != null
+                              ? 'Retry Submit'
+                              : 'Submit Feedback',
+                          icon: failureMsg != null
+                              ? Icons.refresh_rounded
+                              : Icons.check_rounded,
+                          isLoading: isSubmitting,
+                          onPressed: isSubmitting
+                              ? null
+                              : () => bloc.add(const FeedbackSubmitted()),
+                        ),
+                      ],
                     ),
                   ),
                 ),
