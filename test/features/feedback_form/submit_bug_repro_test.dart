@@ -184,7 +184,7 @@ void main() {
     expect(find.text('Thank you!'), findsOneWidget);
     expect(find.textContaining('Saved #1 for Alex Morgan'), findsOneWidget);
 
-    await tester.tap(find.text('Submit another report now'));
+    await tester.tap(find.text('Submit another'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Tell us who is reporting'), findsOneWidget);

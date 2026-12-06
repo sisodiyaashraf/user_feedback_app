@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/animated_primary_button.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
@@ -71,7 +71,9 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
               autofillHints: const [AutofillHints.name],
               labelText: 'Full name',
               hintText: 'e.g. Alex Morgan',
+              helperText: 'Name of the person reporting this feedback',
               prefixIcon: Icons.person_outline_rounded,
+              isValid: Validators.validateName(state.userName) == null,
               errorText: state.errors.name,
               onChanged: (v) => bloc.add(UserNameChanged(v)),
               onSubmitted: (_) => _emailFocus.requestFocus(),
@@ -85,7 +87,9 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
               autofillHints: const [AutofillHints.email],
               labelText: 'Email address',
               hintText: 'alex@company.com',
+              helperText: 'Used for follow-up questions',
               prefixIcon: Icons.mail_outline_rounded,
+              isValid: Validators.validateEmail(state.userEmail) == null,
               errorText: state.errors.email,
               onChanged: (v) => bloc.add(UserEmailChanged(v)),
               onSubmitted: (_) => _contactFocus.requestFocus(),
@@ -98,17 +102,14 @@ class _UserDetailsFormState extends State<UserDetailsForm> {
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.telephoneNumber],
               labelText: 'Contact number',
-              hintText: '+1 555 234 5678',
+              hintText: '555 234 5678',
+              helperText: '7 to 15 digits with optional country code',
               prefixIcon: Icons.phone_outlined,
+              prefixChipText: '+1',
+              isValid: Validators.validateContact(state.userContact) == null,
               errorText: state.errors.contact,
               onChanged: (v) => bloc.add(UserContactChanged(v)),
               onSubmitted: (_) => bloc.add(const UserDetailsSubmitted()),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AnimatedPrimaryButton(
-              label: 'Continue',
-              icon: Icons.arrow_forward_rounded,
-              onPressed: () => bloc.add(const UserDetailsSubmitted()),
             ),
           ],
         );

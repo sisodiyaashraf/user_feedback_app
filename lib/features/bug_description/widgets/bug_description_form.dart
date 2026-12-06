@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/animated_primary_button.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
 import '../../feedback_form/bloc/feedback_form_state.dart';
 import 'bug_category_picker.dart';
+import 'bug_form_extras.dart';
 
 class BugDescriptionForm extends StatefulWidget {
   const BugDescriptionForm({super.key});
@@ -18,6 +18,9 @@ class BugDescriptionForm extends StatefulWidget {
 }
 
 class _BugDescriptionFormState extends State<BugDescriptionForm> {
+  static const int _titleSoftLimit = 80;
+  static const int _descSoftLimit = 500;
+
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
   final FocusNode _descriptionFocus = FocusNode();
@@ -40,6 +43,8 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
 
   @override
   Widget build(BuildContext context) {
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+
     return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
       listenWhen: (prev, curr) =>
           prev.bugTitle != curr.bugTitle || prev.description != curr.description,
@@ -53,8 +58,8 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
       },
       builder: (context, state) {
         final bloc = context.read<FeedbackFormBloc>();
-        final trimmedLen = state.description.trim().length;
-        final meetsMin = trimmedLen >= 10;
+        final hasTyped =
+            state.bugTitle.isNotEmpty || state.description.isNotEmpty;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,13 +70,25 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
               onSelected: (cat) => bloc.add(CategorySelected(cat)),
             ),
             const SizedBox(height: AppSpacing.md),
+            AnimatedCrossFade(
+              firstChild: const BugTipsHintCard(),
+              secondChild: const SizedBox.shrink(),
+              crossFadeState:
+                  hasTyped ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+              duration:
+                  disableAnim ? Duration.zero : const Duration(milliseconds: 220),
+              sizeCurve: Curves.easeOutCubic,
+            ),
             AppTextField(
               controller: _titleController,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
               labelText: 'Bug or issue title',
               hintText: 'e.g. Crash when tapping Save',
+              helperText:
+                  'Short summary (${state.bugTitle.trim().length} / $_titleSoftLimit chars)',
               prefixIcon: Icons.title_rounded,
+              isValid: Validators.validateBugTitle(state.bugTitle) == null,
               errorText: state.errors.bugTitle,
               onChanged: (v) => bloc.add(BugTitleChanged(v)),
               onSubmitted: (_) => _descriptionFocus.requestFocus(),
@@ -80,35 +97,24 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
             AppTextField(
               controller: _descriptionController,
               focusNode: _descriptionFocus,
-              minLines: 4,
-              maxLines: 7,
+              minLines: 5,
+              maxLines: 10,
               textCapitalization: TextCapitalization.sentences,
               keyboardType: TextInputType.multiline,
               labelText: 'Detailed description',
               hintText:
-                  'Describe steps to reproduce, expected vs. actual behavior...',
+                  'Describe steps to reproduce, expected vs. actual result...',
               alignLabelWithHint: true,
+              prefixIcon: Icons.notes_rounded,
+              isValid:
+                  Validators.validateBugDescription(state.description) == null,
               errorText: state.errors.description,
               onChanged: (v) => bloc.add(BugDescriptionChanged(v)),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                '$trimmedLen chars (min 10)',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: meetsMin ? AppColors.success : null,
-                  fontWeight: meetsMin ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AnimatedPrimaryButton(
-              label: 'Continue to Media',
-              icon: Icons.arrow_forward_rounded,
-              onPressed: state.category == null
-                  ? null
-                  : () => bloc.add(const BugDescriptionSubmitted()),
+            DescriptionCounterRow(
+              length: state.description.trim().length,
+              softLimit: _descSoftLimit,
             ),
           ],
         );

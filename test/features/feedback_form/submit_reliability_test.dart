@@ -141,7 +141,7 @@ void main() {
       expect(find.text('Thank you!'), findsOneWidget, reason: 'Failed on iteration $i');
       expect(find.textContaining('Saved #$i for User $i'), findsOneWidget);
 
-      await tester.tap(find.text('Submit another report now'));
+      await tester.tap(find.text('Submit another'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Tell us who is reporting'), findsOneWidget);

@@ -1,130 +1,97 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../bloc/export_state.dart';
+import 'export_result_views.dart';
 
-class ExportStatusCard extends StatelessWidget {
+class ExportStatusCard extends StatefulWidget {
   const ExportStatusCard({super.key, required this.state});
 
   final ExportState state;
 
   @override
+  State<ExportStatusCard> createState() => _ExportStatusCardState();
+}
+
+class _ExportStatusCardState extends State<ExportStatusCard> {
+  bool _copied = false;
+  Timer? _copiedTimer;
+
+  @override
+  void dispose() {
+    _copiedTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copyPath(String path) async {
+    HapticFeedback.selectionClick();
+    await Clipboard.setData(ClipboardData(text: path));
+    if (!mounted) return;
+    _copiedTimer?.cancel();
+    setState(() => _copied = true);
+    _copiedTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: AppSpacing.cardPadding,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          child: KeyedSubtree(
-            key: ValueKey(state.runtimeType),
-            child: _buildBody(context),
-          ),
-        ),
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: disableAnim ? Duration.zero : const Duration(milliseconds: 240),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: KeyedSubtree(
+        key: ValueKey(widget.state.runtimeType),
+        child: _buildBody(context),
       ),
     );
   }
 
   Widget _buildBody(BuildContext context) {
-    return switch (state) {
-      ExportIdle(:final entryCount) => _StatusContent(
+    final colors = Theme.of(context).colorScheme;
+
+    return switch (widget.state) {
+      ExportIdle(:final entryCount) => ExportStatusContent(
         icon: Icons.verified_user_outlined,
-        iconColor: Theme.of(context).colorScheme.primary,
+        secondaryIcon: Icons.lock_outline_rounded,
+        accentColor: colors.primary,
         title: 'Protected CSV Export',
         subtitle: entryCount == null
-            ? 'Authenticate with biometrics or device PIN to export.'
-            : '$entryCount feedback ${entryCount == 1 ? 'entry' : 'entries'} ready on device.',
+            ? 'Verify with fingerprint, face, or device PIN to export.'
+            : '$entryCount feedback ${entryCount == 1 ? 'entry' : 'entries'} ready for export.',
       ),
-      ExportAuthenticating() => _StatusContent(
+      ExportAuthenticating() => ExportStatusContent(
         icon: Icons.fingerprint_rounded,
-        iconColor: Theme.of(context).colorScheme.primary,
-        title: 'Authenticating...',
+        accentColor: colors.primary,
+        title: 'Verifying identity...',
         subtitle: 'Confirm your fingerprint, face, or device PIN.',
-        showProgress: true,
+        isLoading: true,
       ),
-      ExportInProgress() => _StatusContent(
+      ExportInProgress() => ExportStatusContent(
         icon: Icons.table_chart_outlined,
-        iconColor: Theme.of(context).colorScheme.primary,
-        title: 'Generating CSV...',
-        subtitle: 'Saving feedback report into your Downloads folder.',
-        showProgress: true,
+        accentColor: colors.primary,
+        title: 'Creating CSV...',
+        subtitle: 'Writing feedback report to Downloads/UserFeedback.',
+        isLoading: true,
       ),
-      ExportSuccess(:final path) => _StatusContent(
-        icon: Icons.check_circle_outline_rounded,
-        iconColor: AppColors.success,
-        title: 'Export Complete',
-        subtitle: 'Saved ${p.basename(path)}\nLocation: $path',
+      ExportSuccess(:final path) => ExportSuccessContent(
+        fileName: p.basename(path),
+        copied: _copied,
+        onCopy: () => _copyPath(path),
       ),
-      ExportEmpty() => _StatusContent(
+      ExportEmpty() => const ExportStatusContent(
         icon: Icons.inbox_outlined,
-        iconColor: AppColors.warning,
+        secondaryIcon: Icons.edit_note_rounded,
+        accentColor: AppColors.warning,
         title: 'Nothing to export yet',
         subtitle: 'Submit at least one feedback entry before exporting CSV.',
       ),
-      ExportFailure(:final reason) => _StatusContent(
-        icon: Icons.error_outline_rounded,
-        iconColor: AppColors.error,
-        title: 'Export paused',
-        subtitle: reason,
-      ),
+      ExportFailure(:final reason) => ExportFailureContent(reason: reason),
     };
-  }
-}
-
-class _StatusContent extends StatelessWidget {
-  const _StatusContent({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    this.showProgress = false,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final bool showProgress;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
-          ),
-          child: showProgress
-              ? Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.6,
-                    color: iconColor,
-                  ),
-                )
-              : Icon(icon, size: 32, color: iconColor),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          title,
-          style: theme.textTheme.titleLarge,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodyMedium,
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
   }
 }

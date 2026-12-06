@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_status_illustration.dart';
 import '../../../data/models/media_item.dart';
 import 'media_thumbnail_tile.dart';
 
@@ -9,34 +10,40 @@ class MediaPreviewGrid extends StatelessWidget {
     super.key,
     required this.items,
     required this.onRemove,
+    this.enabled = true,
   });
 
   final List<MediaItem> items;
   final void Function(int index) onRemove;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
     if (items.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.xl,
+          vertical: AppSpacing.lg,
           horizontal: AppSpacing.md,
         ),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          color: colors.surfaceContainerHighest.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
         ),
         child: Column(
           children: [
-            Icon(
-              Icons.perm_media_outlined,
-              size: 32,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            AppStatusIllustration(
+              icon: Icons.perm_media_outlined,
+              secondaryIcon: Icons.add_rounded,
+              accentColor: colors.primary,
+              size: 56,
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               'No media attached yet (optional, up to 5 files).',
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
           ],
@@ -60,6 +67,7 @@ class MediaPreviewGrid extends StatelessWidget {
             return MediaThumbnailTile(
               key: ValueKey('${items[index].uri}_$index'),
               item: items[index],
+              enabled: enabled,
               onRemove: () => onRemove(index),
             );
           },

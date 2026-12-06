@@ -6,9 +6,16 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/route_names.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/app_logger.dart';
+import '../../../core/widgets/animated_primary_button.dart';
+import '../../../core/widgets/app_screen_header.dart';
+import '../../../core/widgets/app_surface_card.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/step_progress_bar.dart';
+import '../../../core/widgets/sticky_bottom_bar.dart';
+import '../../auth/bloc/auth_bloc.dart';
+import '../../auth/bloc/auth_state.dart';
 import '../../feedback_form/bloc/feedback_form_bloc.dart';
+import '../../feedback_form/bloc/feedback_form_event.dart';
 import '../../feedback_form/bloc/feedback_form_state.dart';
 import '../widgets/device_info_chip.dart';
 import '../widgets/owner_app_bar_menu.dart';
@@ -17,9 +24,40 @@ import '../widgets/user_details_form.dart';
 class UserDetailsScreen extends StatelessWidget {
   const UserDetailsScreen({super.key});
 
+  String? _ownerFirstName(BuildContext context) {
+    try {
+      final authState = context.watch<AuthBloc>().state;
+      if (authState is! Authenticated) return null;
+      final name = authState.user.displayName?.trim();
+      if (name != null && name.isNotEmpty) return name.split(' ').first;
+      final email = authState.user.email?.trim();
+      if (email != null && email.contains('@')) return email.split('@').first;
+    } catch (_) {}
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final firstName = _ownerFirstName(context);
+    final greeting = firstName != null
+        ? 'Hi $firstName, who is reporting today?'
+        : 'Tell us who is reporting';
+    final initial = firstName != null && firstName.isNotEmpty
+        ? firstName[0].toUpperCase()
+        : 'U';
+    final colors = Theme.of(context).colorScheme;
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+
+    final avatar = CircleAvatar(
+      radius: 20,
+      backgroundColor: colors.primaryContainer,
+      child: Text(
+        initial,
+        style: TextStyle(fontWeight: FontWeight.w700, color: colors.primary),
+      ),
+    );
+
+    const formCard = AppSurfaceCard(child: UserDetailsForm());
 
     return Scaffold(
       appBar: AppBar(
@@ -37,56 +75,61 @@ class UserDetailsScreen extends StatelessWidget {
           AppLogger.nav('-> ${RouteNames.bugDescription}');
           context.push(RouteNames.bugDescription);
         },
-        child: ResponsiveBody(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                    'Tell us who is reporting',
-                    style: theme.textTheme.headlineSmall,
-                  )
-                  .animate()
-                  .fadeIn(duration: 300.ms)
-                  .slideY(begin: 0.08, end: 0),
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                    'Enter the user’s contact details so the team can follow up.',
-                    style: theme.textTheme.bodyMedium,
-                  )
-                  .animate()
-                  .fadeIn(delay: 60.ms, duration: 300.ms)
-                  .slideY(begin: 0.08, end: 0),
-              const SizedBox(height: AppSpacing.sm),
-              BlocBuilder<FeedbackFormBloc, FeedbackFormState>(
-                buildWhen: (prev, curr) =>
-                    prev.deviceModel != curr.deviceModel ||
-                    prev.entriesToday != curr.entriesToday,
-                builder: (context, state) {
-                  return Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      DeviceInfoChip(deviceModel: state.deviceModel),
-                      DeviceInfoChip(
-                        deviceModel: 'Entries today: ${state.entriesToday}',
-                        icon: Icons.today_rounded,
-                      ),
-                    ],
-                  );
-                },
-              ).animate().fadeIn(delay: 120.ms, duration: 300.ms),
-              const SizedBox(height: AppSpacing.lg),
-              const Card(
-                    child: Padding(
-                      padding: AppSpacing.cardPadding,
-                      child: UserDetailsForm(),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ResponsiveBody(
+                bottomPadding: 108,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppScreenHeader(
+                      leading: avatar,
+                      title: greeting,
+                      subtitle:
+                          'Enter the reporter’s contact details so the team can follow up.',
                     ),
-                  )
-                  .animate()
-                  .fadeIn(delay: 180.ms, duration: 300.ms)
-                  .slideY(begin: 0.08, end: 0),
-            ],
-          ),
+                    const SizedBox(height: AppSpacing.sm),
+                    BlocBuilder<FeedbackFormBloc, FeedbackFormState>(
+                      buildWhen: (prev, curr) =>
+                          prev.deviceModel != curr.deviceModel ||
+                          prev.entriesToday != curr.entriesToday,
+                      builder: (context, state) {
+                        return Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: [
+                            DeviceInfoChip(deviceModel: state.deviceModel),
+                            EntriesTodayChip(count: state.entriesToday),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    if (disableAnim)
+                      formCard
+                    else
+                      formCard
+                          .animate()
+                          .fadeIn(delay: 140.ms, duration: 280.ms)
+                          .slideY(begin: 0.06, end: 0),
+                  ],
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: StickyBottomBar(
+                child: AnimatedPrimaryButton(
+                  label: 'Continue',
+                  icon: Icons.arrow_forward_rounded,
+                  onPressed: () => context
+                      .read<FeedbackFormBloc>()
+                      .add(const UserDetailsSubmitted()),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

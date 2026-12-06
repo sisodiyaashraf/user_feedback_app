@@ -27,14 +27,15 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !widget.isLoading;
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
 
     return GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
       onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
       onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
       child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 110),
+        scale: _pressed && enabled ? 0.97 : 1.0,
+        duration: disableAnim ? Duration.zero : const Duration(milliseconds: 110),
         curve: Curves.easeOut,
         child: SizedBox(
           width: double.infinity,
@@ -47,7 +48,9 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
                   }
                 : null,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: disableAnim
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
               child: widget.isLoading
                   ? const SizedBox(
                       key: ValueKey('loading'),
@@ -65,6 +68,7 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
                         Flexible(
                           child: Text(
                             widget.label,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),

@@ -14,32 +14,80 @@ class AnimatedCheckmark extends StatefulWidget {
 }
 
 class _AnimatedCheckmarkState extends State<AnimatedCheckmark>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+    with TickerProviderStateMixin {
+  late final AnimationController _drawController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 700),
-  )..forward();
+    duration: const Duration(milliseconds: 650),
+  );
+  late final AnimationController _pulseController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
+    final tickerEnabled = TickerMode.of(context);
+    if (disableAnim || !tickerEnabled) {
+      _drawController.value = 1.0;
+      _pulseController.stop();
+      _pulseController.value = 0;
+    } else {
+      if (_drawController.status == AnimationStatus.dismissed) {
+        _drawController.forward();
+      }
+      if (!_pulseController.isAnimating) {
+        _pulseController.repeat(reverse: true);
+      }
+    }
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _drawController.dispose();
+    _pulseController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: widget.size,
-      height: widget.size,
+      width: widget.size + 20,
+      height: widget.size + 20,
       child: AnimatedBuilder(
-        animation: _controller,
+        animation: Listenable.merge([_drawController, _pulseController]),
         builder: (context, _) {
-          return CustomPaint(
-            painter: _CheckmarkPainter(
-              progress: Curves.easeOutCubic.transform(_controller.value),
-              color: AppColors.success,
-              fillColor: AppColors.success.withValues(alpha: 0.12),
-            ),
+          final pulse = _pulseController.value;
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              Transform.scale(
+                scale: 0.96 + pulse * 0.12,
+                child: Container(
+                  width: widget.size + 12,
+                  height: widget.size + 12,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.success.withValues(alpha: 0.25 * (1 - pulse * 0.5)),
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: widget.size,
+                height: widget.size,
+                child: CustomPaint(
+                  painter: _CheckmarkPainter(
+                    progress: Curves.easeOutCubic.transform(_drawController.value),
+                    color: AppColors.success,
+                    fillColor: AppColors.success.withValues(alpha: 0.12),
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -62,11 +110,10 @@ class _CheckmarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width / 2) - 4;
-
     canvas.drawCircle(center, radius, Paint()..color = fillColor);
 
     final ringProgress = (progress / 0.55).clamp(0.0, 1.0);
-    final ringPaint = Paint()
+    final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
@@ -77,7 +124,7 @@ class _CheckmarkPainter extends CustomPainter {
       -math.pi / 2,
       2 * math.pi * ringProgress,
       false,
-      ringPaint,
+      paint,
     );
 
     final checkProgress = ((progress - 0.45) / 0.55).clamp(0.0, 1.0);
@@ -86,24 +133,17 @@ class _CheckmarkPainter extends CustomPainter {
     final start = Offset(size.width * 0.28, size.height * 0.52);
     final mid = Offset(size.width * 0.44, size.height * 0.67);
     final end = Offset(size.width * 0.72, size.height * 0.36);
-
     final path = Path()..moveTo(start.dx, start.dy);
     if (checkProgress < 0.45) {
       final t = checkProgress / 0.45;
-      path.lineTo(
-        start.dx + (mid.dx - start.dx) * t,
-        start.dy + (mid.dy - start.dy) * t,
-      );
+      path.lineTo(start.dx + (mid.dx - start.dx) * t, start.dy + (mid.dy - start.dy) * t);
     } else {
       final t = (checkProgress - 0.45) / 0.55;
       path
         ..lineTo(mid.dx, mid.dy)
-        ..lineTo(
-          mid.dx + (end.dx - mid.dx) * t,
-          mid.dy + (end.dy - mid.dy) * t,
-        );
+        ..lineTo(mid.dx + (end.dx - mid.dx) * t, mid.dy + (end.dy - mid.dy) * t);
     }
-    canvas.drawPath(path, ringPaint);
+    canvas.drawPath(path, paint);
   }
 
   @override
