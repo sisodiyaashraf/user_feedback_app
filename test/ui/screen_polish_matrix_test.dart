@@ -45,22 +45,56 @@ class _FakeFeedbackRepo implements FeedbackRepository {
   Future<FeedbackEntry?> getFeedbackById(int id) async => null;
 
   @override
-  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async => const [];
+  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async =>
+      const [];
 
   @override
-  Future<int> insertFeedback(FeedbackEntry entry, {List<MediaItem> mediaItems = const []}) async => 1;
+  Future<int> insertFeedback(
+    FeedbackEntry entry, {
+    List<MediaItem> mediaItems = const [],
+  }) async => 1;
 }
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   final cases = <({String name, Size size, ThemeMode mode, TextScaler scale})>[
-    (name: 'phone_360x640', size: const Size(360, 640), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'phone_411x891', size: const Size(411, 891), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'tablet_800x1280', size: const Size(800, 1280), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'landscape_640x360', size: const Size(640, 360), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'dark_411x891', size: const Size(411, 891), mode: ThemeMode.dark, scale: TextScaler.noScaling),
-    (name: 'scale_1_3_360x640', size: const Size(360, 640), mode: ThemeMode.light, scale: const TextScaler.linear(1.3)),
+    (
+      name: 'phone_360x640',
+      size: const Size(360, 640),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'phone_411x891',
+      size: const Size(411, 891),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'tablet_800x1280',
+      size: const Size(800, 1280),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'landscape_640x360',
+      size: const Size(640, 360),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'dark_411x891',
+      size: const Size(411, 891),
+      mode: ThemeMode.dark,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'scale_1_3_360x640',
+      size: const Size(360, 640),
+      mode: ThemeMode.light,
+      scale: const TextScaler.linear(1.3),
+    ),
   ];
 
   const sampleSummary = SubmissionSummary(
@@ -71,11 +105,31 @@ void main() {
   );
 
   final screens = <({String name, Widget child, String expectedText})>[
-    (name: 'UserDetails', child: const UserDetailsScreen(), expectedText: 'Entries today: 2'),
-    (name: 'BugDescription', child: const BugDescriptionScreen(), expectedText: 'What went wrong?'),
-    (name: 'MediaCollection', child: const MediaCollectionScreen(), expectedText: '1/5'),
-    (name: 'ThankYou', child: const ThankYouScreen(summary: sampleSummary), expectedText: 'Submit another'),
-    (name: 'Export', child: const ExportScreen(), expectedText: 'Verify identity'),
+    (
+      name: 'UserDetails',
+      child: const UserDetailsScreen(),
+      expectedText: 'Entries today: 2',
+    ),
+    (
+      name: 'BugDescription',
+      child: const BugDescriptionScreen(),
+      expectedText: 'What went wrong?',
+    ),
+    (
+      name: 'MediaCollection',
+      child: const MediaCollectionScreen(),
+      expectedText: '1/5',
+    ),
+    (
+      name: 'ThankYou',
+      child: const ThankYouScreen(summary: sampleSummary),
+      expectedText: 'Submit another',
+    ),
+    (
+      name: 'Export',
+      child: const ExportScreen(),
+      expectedText: 'Verify identity',
+    ),
   ];
 
   for (final s in screens) {
@@ -122,7 +176,11 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 100));
-        formBloc.add(const MediaAdded(MediaItem(uri: 'content://media/1', type: MediaType.video)));
+        formBloc.add(
+          const MediaAdded(
+            MediaItem(uri: 'content://media/1', type: MediaType.video),
+          ),
+        );
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text(s.expectedText), findsOneWidget);

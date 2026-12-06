@@ -65,15 +65,18 @@ class ThankYouBloc extends Bloc<ThankYouEvent, ThankYouState> {
 
   void _onResumed(ThankYouAppResumed event, Emitter<ThankYouState> emit) {
     if (_redirectEmitted || _targetEndTime == null) return;
-    final remainingMs = _targetEndTime!.difference(DateTime.now()).inMilliseconds;
+    final remainingMs = _targetEndTime!
+        .difference(DateTime.now())
+        .inMilliseconds;
     if (remainingMs <= 0) {
       _redirectEmitted = true;
       _timer?.cancel();
       emit(const ThankYouState(secondsRemaining: 0, shouldRedirect: true));
       return;
     }
-    final remainingTicks =
-        (remainingMs / tickDuration.inMilliseconds).ceil().clamp(1, initialSeconds);
+    final remainingTicks = (remainingMs / tickDuration.inMilliseconds)
+        .ceil()
+        .clamp(1, initialSeconds);
     emit(ThankYouState(secondsRemaining: remainingTicks));
     _startTimer(remainingTicks);
   }

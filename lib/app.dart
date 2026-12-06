@@ -64,7 +64,7 @@ class _UserFeedbackAppState extends State<UserFeedbackApp> {
           }
         },
         child: MaterialApp.router(
-          title: 'User Feedback',
+          title: 'Feedback Hub',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,

@@ -41,10 +41,7 @@ final class SubmissionSuccess extends SubmissionStatus {
 }
 
 final class SubmissionFailure extends SubmissionStatus {
-  const SubmissionFailure({
-    required this.failure,
-    required this.attemptNumber,
-  });
+  const SubmissionFailure({required this.failure, required this.attemptNumber});
 
   final AppFailure failure;
   final int attemptNumber;

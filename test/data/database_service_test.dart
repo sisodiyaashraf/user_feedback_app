@@ -209,7 +209,9 @@ void main() {
       await v1Db.close();
 
       final upgradedService = DatabaseService.forTesting(dbPath: dbPath);
-      final entries = await upgradedService.getAllFeedback('legacy@example.com');
+      final entries = await upgradedService.getAllFeedback(
+        'legacy@example.com',
+      );
       expect(entries, hasLength(1));
       expect(entries.first.bugTitle, 'Old report');
       expect(entries.first.category, isNull);
@@ -227,8 +229,9 @@ void main() {
           createdAt: DateTime(2026, 12, 5, 10, 0),
         ),
       );
-      final updatedEntries =
-          await upgradedService.getAllFeedback('legacy@example.com');
+      final updatedEntries = await upgradedService.getAllFeedback(
+        'legacy@example.com',
+      );
       expect(updatedEntries, hasLength(2));
       expect(updatedEntries.first.category, 'Crash');
 

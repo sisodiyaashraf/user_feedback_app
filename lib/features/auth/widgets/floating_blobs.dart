@@ -46,10 +46,7 @@ class _FloatingBlobsState extends State<FloatingBlobs>
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: CustomPaint(
-        painter: _BlobsPainter(
-          progress: _controller,
-          isDark: widget.isDark,
-        ),
+        painter: _BlobsPainter(progress: _controller, isDark: widget.isDark),
         child: const SizedBox.expand(),
       ),
     );
@@ -84,7 +81,7 @@ class _BlobSpec {
 
 class _BlobsPainter extends CustomPainter {
   _BlobsPainter({required this.progress, required this.isDark})
-      : super(repaint: progress);
+    : super(repaint: progress);
 
   final Animation<double> progress;
   final bool isDark;

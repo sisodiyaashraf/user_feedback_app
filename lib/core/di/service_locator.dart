@@ -32,9 +32,7 @@ Future<void> setupServiceLocator() async {
     )
     ..registerLazySingleton<BiometricService>(BiometricService.new)
     ..registerLazySingleton<DeviceService>(DeviceService.new)
-    ..registerFactory<AuthBloc>(
-      () => AuthBloc(authService: sl<AuthService>()),
-    )
+    ..registerFactory<AuthBloc>(() => AuthBloc(authService: sl<AuthService>()))
     ..registerFactory<FeedbackFormBloc>(
       () => FeedbackFormBloc(
         deviceService: sl<DeviceService>(),

@@ -6,11 +6,9 @@ import '../models/media_item.dart';
 import 'media_store_channel.dart';
 
 class MediaService {
-  MediaService({
-    ImagePicker? picker,
-    MediaStoreChannel? mediaStoreChannel,
-  }) : _picker = picker ?? ImagePicker(),
-       _mediaStore = mediaStoreChannel ?? MediaStoreChannel();
+  MediaService({ImagePicker? picker, MediaStoreChannel? mediaStoreChannel})
+    : _picker = picker ?? ImagePicker(),
+      _mediaStore = mediaStoreChannel ?? MediaStoreChannel();
 
   static const String _mediaSubFolder = 'UserFeedback';
 

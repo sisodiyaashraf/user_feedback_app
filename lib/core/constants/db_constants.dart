@@ -20,7 +20,8 @@ abstract final class DbConstants {
   static const String colUri = 'uri';
   static const String colType = 'type';
 
-  static const String createFeedbackTableSql = '''
+  static const String createFeedbackTableSql =
+      '''
     CREATE TABLE $feedbackTable (
       $colId INTEGER PRIMARY KEY AUTOINCREMENT,
       $colOwnerEmail TEXT NOT NULL,
@@ -35,7 +36,8 @@ abstract final class DbConstants {
     )
   ''';
 
-  static const String createMediaTableSql = '''
+  static const String createMediaTableSql =
+      '''
     CREATE TABLE $mediaTable (
       $colId INTEGER PRIMARY KEY AUTOINCREMENT,
       $colFeedbackId INTEGER NOT NULL,

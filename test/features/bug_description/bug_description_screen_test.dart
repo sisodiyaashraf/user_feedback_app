@@ -30,9 +30,13 @@ class _FakeRepo implements FeedbackRepository {
   @override
   Future<FeedbackEntry?> getFeedbackById(int id) async => null;
   @override
-  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async => const [];
+  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async =>
+      const [];
   @override
-  Future<int> insertFeedback(FeedbackEntry entry, {List<MediaItem> mediaItems = const []}) async => 1;
+  Future<int> insertFeedback(
+    FeedbackEntry entry, {
+    List<MediaItem> mediaItems = const [],
+  }) async => 1;
 }
 
 void main() {
@@ -40,34 +44,47 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('BugDescriptionScreen requires category selection to enable Continue', (tester) async {
-    await tester.pumpWidget(
-      BlocProvider(
-        create: (_) => FeedbackFormBloc(
-          deviceService: _FakeDeviceService(),
-          feedbackRepository: _FakeRepo(),
-          authService: _FakeAuthService(),
-          mediaService: MediaService(),
+  testWidgets(
+    'BugDescriptionScreen requires category selection to enable Continue',
+    (tester) async {
+      await tester.pumpWidget(
+        BlocProvider(
+          create: (_) => FeedbackFormBloc(
+            deviceService: _FakeDeviceService(),
+            feedbackRepository: _FakeRepo(),
+            authService: _FakeAuthService(),
+            mediaService: MediaService(),
+          ),
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const BugDescriptionScreen(),
+          ),
         ),
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const BugDescriptionScreen(),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
+      );
+      await tester.pump(const Duration(milliseconds: 500));
 
-    for (final label in ['UI Bug', 'Crash', 'Performance', 'Login', 'Other']) {
-      expect(find.text(label), findsOneWidget);
-    }
+      for (final label in [
+        'UI Bug',
+        'Crash',
+        'Performance',
+        'Login',
+        'Other',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
 
-    final disabledBtn = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
-    expect(disabledBtn.onPressed, isNull);
+      final disabledBtn = tester.widget<ElevatedButton>(
+        find.byType(ElevatedButton),
+      );
+      expect(disabledBtn.onPressed, isNull);
 
-    await tester.tap(find.text('Performance'));
-    await tester.pump();
+      await tester.tap(find.text('Performance'));
+      await tester.pump();
 
-    final enabledBtn = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
-    expect(enabledBtn.onPressed, isNotNull);
-  });
+      final enabledBtn = tester.widget<ElevatedButton>(
+        find.byType(ElevatedButton),
+      );
+      expect(enabledBtn.onPressed, isNotNull);
+    },
+  );
 }

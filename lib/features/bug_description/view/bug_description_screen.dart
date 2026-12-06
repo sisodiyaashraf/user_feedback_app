@@ -35,7 +35,8 @@ class BugDescriptionScreen extends StatelessWidget {
         listenWhen: (prev, curr) =>
             curr.bugDescriptionValidTick > prev.bugDescriptionValidTick,
         listener: (context, state) {
-          if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          if (!context.mounted ||
+              !(ModalRoute.of(context)?.isCurrent ?? true)) {
             return;
           }
           AppLogger.nav('-> ${RouteNames.media}');
@@ -77,9 +78,9 @@ class BugDescriptionScreen extends StatelessWidget {
                       icon: Icons.arrow_forward_rounded,
                       onPressed: state.category == null
                           ? null
-                          : () => context
-                              .read<FeedbackFormBloc>()
-                              .add(const BugDescriptionSubmitted()),
+                          : () => context.read<FeedbackFormBloc>().add(
+                              const BugDescriptionSubmitted(),
+                            ),
                     ),
                   );
                 },

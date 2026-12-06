@@ -3,9 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import 'google_logo.dart';
+import 'google_button_content.dart';
 
 class GoogleSignInButton extends StatefulWidget {
   const GoogleSignInButton({
@@ -67,15 +66,15 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-
     final bgColor = isDark ? const Color(0xFF131314) : Colors.white;
-    final borderColor =
-        isDark ? const Color(0xFF444746) : const Color(0xFFDADCE0);
-    final labelColor =
-        isDark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F);
+    final borderColor = isDark
+        ? const Color(0xFF444746)
+        : const Color(0xFFDADCE0);
+    final labelColor = isDark
+        ? const Color(0xFFE3E3E3)
+        : const Color(0xFF1F1F1F);
     final radius = BorderRadius.circular(AppSpacing.radiusButton);
 
     return AnimatedBuilder(
@@ -111,7 +110,9 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton>
               child: InkWell(
                 onTap: _interactive ? _handleTap : null,
                 onHighlightChanged: _interactive
-                    ? (v) { if (_pressed != v) setState(() => _pressed = v); }
+                    ? (v) {
+                        if (_pressed != v) setState(() => _pressed = v);
+                      }
                     : null,
                 borderRadius: radius,
                 child: SizedBox(
@@ -122,7 +123,11 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton>
                       duration: disableAnimations
                           ? Duration.zero
                           : const Duration(milliseconds: 200),
-                      child: _buildInnerContent(theme, labelColor),
+                      child: GoogleButtonInnerContent(
+                        isSuccess: widget.isSuccess,
+                        isLoading: widget.isLoading,
+                        labelColor: labelColor,
+                      ),
                     ),
                   ),
                 ),
@@ -131,36 +136,6 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton>
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildInnerContent(ThemeData theme, Color labelColor) {
-    if (widget.isSuccess) {
-      return const Icon(Icons.check_rounded, key: ValueKey('ok'), size: 24, color: AppColors.success);
-    }
-    if (widget.isLoading) {
-      return SizedBox(
-        key: const ValueKey('loading'),
-        width: 22,
-        height: 22,
-        child: CircularProgressIndicator(strokeWidth: 2.3, color: theme.colorScheme.primary),
-      );
-    }
-    return Row(
-      key: const ValueKey('google'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const GoogleLogo(size: 20),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: Text(
-            'Continue with Google',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelLarge?.copyWith(color: labelColor, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
     );
   }
 }

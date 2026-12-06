@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../feedback_form/bloc/feedback_form_event.dart';
+import 'dashed_border_painter.dart';
 import 'media_source_sheet.dart';
 
 class DashedUploadCard extends StatefulWidget {
@@ -29,8 +30,10 @@ class _DashedUploadCardState extends State<DashedUploadCard>
     vsync: this,
     duration: const Duration(milliseconds: 1800),
   );
-  late final Animation<double> _pulseScale = Tween<double>(begin: 1.0, end: 1.08)
-      .animate(CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut));
+  late final Animation<double> _pulseScale = Tween<double>(
+    begin: 1.0,
+    end: 1.08,
+  ).animate(CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut));
 
   @override
   void didChangeDependencies() {
@@ -45,7 +48,10 @@ class _DashedUploadCardState extends State<DashedUploadCard>
   }
 
   void _syncPulse() {
-    final active = widget.enabled && !MediaQuery.disableAnimationsOf(context) && TickerMode.of(context);
+    final active =
+        widget.enabled &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.of(context);
     if (!active) {
       _pulseController.stop();
       _pulseController.value = 0;
@@ -65,12 +71,16 @@ class _DashedUploadCardState extends State<DashedUploadCard>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final active = widget.enabled;
-    final borderColor = active ? colors.primary.withValues(alpha: 0.5) : colors.outline.withValues(alpha: 0.5);
+    final borderColor = active
+        ? colors.primary.withValues(alpha: 0.5)
+        : colors.outline.withValues(alpha: 0.5);
 
     return Opacity(
       opacity: widget.atMaxLimit ? 0.65 : 1.0,
       child: Material(
-        color: active ? colors.primaryContainer.withValues(alpha: 0.35) : colors.surfaceContainerHighest.withValues(alpha: 0.5),
+        color: active
+            ? colors.primaryContainer.withValues(alpha: 0.35)
+            : colors.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -81,9 +91,15 @@ class _DashedUploadCardState extends State<DashedUploadCard>
                 }
               : null,
           child: CustomPaint(
-            painter: _DashedRectPainter(color: borderColor, radius: AppSpacing.radiusInput),
+            painter: DashedRectPainter(
+              color: borderColor,
+              radius: AppSpacing.radiusInput,
+            ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.lg),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.lg,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -93,13 +109,19 @@ class _DashedUploadCardState extends State<DashedUploadCard>
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: active ? colors.primary.withValues(alpha: 0.14) : colors.surfaceContainerHighest,
+                        color: active
+                            ? colors.primary.withValues(alpha: 0.14)
+                            : colors.surfaceContainerHighest,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        widget.atMaxLimit ? Icons.check_circle_outline_rounded : Icons.add_photo_alternate_outlined,
+                        widget.atMaxLimit
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.add_photo_alternate_outlined,
                         size: 26,
-                        color: active ? colors.primary : colors.onSurfaceVariant,
+                        color: active
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -107,15 +129,23 @@ class _DashedUploadCardState extends State<DashedUploadCard>
                   Text(
                     widget.atMaxLimit
                         ? 'Maximum 5 files attached'
-                        : (widget.isBusy ? 'Opening media picker...' : 'Tap to attach photo or video'),
+                        : (widget.isBusy
+                              ? 'Opening media picker...'
+                              : 'Tap to attach photo or video'),
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
-                    widget.atMaxLimit ? 'Remove a file below to replace it' : 'Camera, gallery screenshots, or screen recordings',
+                    widget.atMaxLimit
+                        ? 'Remove a file below to replace it'
+                        : 'Camera, gallery screenshots, or screen recordings',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -125,26 +155,4 @@ class _DashedUploadCardState extends State<DashedUploadCard>
       ),
     );
   }
-}
-
-class _DashedRectPainter extends CustomPainter {
-  _DashedRectPainter({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(1);
-    final path = Path()..addRRect(rrect);
-    final paint = Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1.5;
-    for (final metric in path.computeMetrics()) {
-      for (var d = 0.0; d < metric.length; d += 12.0) {
-        canvas.drawPath(metric.extractPath(d, d + 7.0), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRectPainter old) => old.color != color;
 }

@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -9,8 +10,55 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _installGlobalErrorHandlers();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await setupServiceLocator();
   Bloc.observer = AppBlocObserver();
   runApp(const UserFeedbackApp());
+}
+
+void _installGlobalErrorHandlers() {
+  FlutterError.onError = (details) {
+    if (kDebugMode) {
+      FlutterError.presentError(details);
+    }
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    if (kDebugMode) {
+      debugPrint('[UNCAUGHT] $error\n$stack');
+    }
+    return true;
+  };
+  ErrorWidget.builder = (details) {
+    if (kDebugMode) {
+      return ErrorWidget(details.exception);
+    }
+    return const _ReleaseErrorFallback();
+  };
+}
+
+class _ReleaseErrorFallback extends StatelessWidget {
+  const _ReleaseErrorFallback();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Material(
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.error_outline_rounded, size: 40),
+              SizedBox(height: 12),
+              Text(
+                'Something went wrong. Please restart or try again.',
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

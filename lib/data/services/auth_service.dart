@@ -46,7 +46,9 @@ class AuthService {
       }
       final credential = GoogleAuthProvider.credential(idToken: idToken);
       final userCredential = await auth.signInWithCredential(credential);
-      AppLogger.auth('signIn success owner=${AppLogger.maskEmail(userCredential.user?.email)}');
+      AppLogger.auth(
+        'signIn success owner=${AppLogger.maskEmail(userCredential.user?.email)}',
+      );
       return userCredential.user;
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {

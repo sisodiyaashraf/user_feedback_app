@@ -70,7 +70,9 @@ class _AnimatedCheckmarkState extends State<AnimatedCheckmark>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.success.withValues(alpha: 0.25 * (1 - pulse * 0.5)),
+                      color: AppColors.success.withValues(
+                        alpha: 0.25 * (1 - pulse * 0.5),
+                      ),
                       width: 2,
                     ),
                   ),
@@ -81,7 +83,9 @@ class _AnimatedCheckmarkState extends State<AnimatedCheckmark>
                 height: widget.size,
                 child: CustomPaint(
                   painter: _CheckmarkPainter(
-                    progress: Curves.easeOutCubic.transform(_drawController.value),
+                    progress: Curves.easeOutCubic.transform(
+                      _drawController.value,
+                    ),
                     color: AppColors.success,
                     fillColor: AppColors.success.withValues(alpha: 0.12),
                   ),
@@ -136,12 +140,18 @@ class _CheckmarkPainter extends CustomPainter {
     final path = Path()..moveTo(start.dx, start.dy);
     if (checkProgress < 0.45) {
       final t = checkProgress / 0.45;
-      path.lineTo(start.dx + (mid.dx - start.dx) * t, start.dy + (mid.dy - start.dy) * t);
+      path.lineTo(
+        start.dx + (mid.dx - start.dx) * t,
+        start.dy + (mid.dy - start.dy) * t,
+      );
     } else {
       final t = (checkProgress - 0.45) / 0.55;
       path
         ..lineTo(mid.dx, mid.dy)
-        ..lineTo(mid.dx + (end.dx - mid.dx) * t, mid.dy + (end.dy - mid.dy) * t);
+        ..lineTo(
+          mid.dx + (end.dx - mid.dx) * t,
+          mid.dy + (end.dy - mid.dy) * t,
+        );
     }
     canvas.drawPath(path, paint);
   }

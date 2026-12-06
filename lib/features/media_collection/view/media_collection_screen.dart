@@ -54,15 +54,17 @@ class MediaCollectionScreen extends StatelessWidget {
         final bloc = context.read<FeedbackFormBloc>();
         final status = state.submissionStatus;
         final isSubmitting = status is SubmissionInProgress;
-        final failureMsg =
-            status is SubmissionFailure ? status.failure.message : null;
+        final failureMsg = status is SubmissionFailure
+            ? status.failure.message
+            : null;
 
         final card = AppSurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DashedUploadCard(
-                enabled: state.canAddMoreMedia &&
+                enabled:
+                    state.canAddMoreMedia &&
                     !state.isPickingMedia &&
                     !isSubmitting,
                 atMaxLimit: !state.canAddMoreMedia,

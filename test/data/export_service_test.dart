@@ -42,47 +42,50 @@ void main() {
       exportService = ExportService(mediaStoreChannel: fakeChannel);
     });
 
-    test('builds 5-column CSV with exact header, escaping, and media links', () {
-      final entry = FeedbackEntry(
-        id: 1,
-        ownerEmail: 'owner@example.com',
-        userName: 'Alice, Jr.',
-        userEmail: 'alice@example.com',
-        userContact: '+1-555-0100',
-        category: 'UI',
-        bugTitle: 'Crash on "Save" button',
-        description: 'Step 1: Open app\nStep 2: Tap "Save", freezes',
-        deviceModel: 'Google Pixel 8 (Android 14)',
-        mediaPaths: const [
-          'content://media/external/downloads/10',
-          'content://media/external/downloads/11',
-        ],
-        createdAt: DateTime(2026, 12, 4, 19, 55, 0),
-      );
-
-      final content = exportService.buildCsv([entry]);
-      expect(content, contains('\r\n'));
-
-      final decoded = csv.decode(content);
-
-      expect(decoded, hasLength(2));
-      expect(decoded[0], [
-        'Device Owner',
-        'User Details',
-        'Bug/Issue',
-        'User Device',
-        'Description and Media Links',
-      ]);
-      expect(decoded[1], [
-        'owner@example.com',
-        'Alice, Jr. | alice@example.com | +1-555-0100',
-        '[UI] Crash on "Save" button',
-        'Google Pixel 8 (Android 14)',
-        'Step 1: Open app\nStep 2: Tap "Save", freezes | '
-            'content://media/external/downloads/10 | '
+    test(
+      'builds 5-column CSV with exact header, escaping, and media links',
+      () {
+        final entry = FeedbackEntry(
+          id: 1,
+          ownerEmail: 'owner@example.com',
+          userName: 'Alice, Jr.',
+          userEmail: 'alice@example.com',
+          userContact: '+1-555-0100',
+          category: 'UI',
+          bugTitle: 'Crash on "Save" button',
+          description: 'Step 1: Open app\nStep 2: Tap "Save", freezes',
+          deviceModel: 'Google Pixel 8 (Android 14)',
+          mediaPaths: const [
+            'content://media/external/downloads/10',
             'content://media/external/downloads/11',
-      ]);
-    });
+          ],
+          createdAt: DateTime(2026, 12, 4, 19, 55, 0),
+        );
+
+        final content = exportService.buildCsv([entry]);
+        expect(content, contains('\r\n'));
+
+        final decoded = csv.decode(content);
+
+        expect(decoded, hasLength(2));
+        expect(decoded[0], [
+          'Device Owner',
+          'User Details',
+          'Bug/Issue',
+          'User Device',
+          'Description and Media Links',
+        ]);
+        expect(decoded[1], [
+          'owner@example.com',
+          'Alice, Jr. | alice@example.com | +1-555-0100',
+          '[UI] Crash on "Save" button',
+          'Google Pixel 8 (Android 14)',
+          'Step 1: Open app\nStep 2: Tap "Save", freezes | '
+              'content://media/external/downloads/10 | '
+              'content://media/external/downloads/11',
+        ]);
+      },
+    );
 
     test('handles empty description and missing media cleanly', () {
       final withMediaOnly = FeedbackEntry(
@@ -107,7 +110,9 @@ void main() {
         createdAt: DateTime(2026, 12, 4, 20, 1, 0),
       );
 
-      final decoded = csv.decode(exportService.buildCsv([withMediaOnly, plain]));
+      final decoded = csv.decode(
+        exportService.buildCsv([withMediaOnly, plain]),
+      );
 
       expect(decoded[1][1], 'Bob | bob@example.com');
       expect(decoded[1][2], 'Minor UI overlap');
@@ -115,33 +120,80 @@ void main() {
       expect(decoded[2][4], '');
     });
 
-    test('saves UTF-8 BOM CSV with unicode into Download/UserFeedback', () async {
-      final entry = FeedbackEntry(
-        ownerEmail: 'owner@example.com',
-        userName: 'Carol',
-        userEmail: 'carol@example.com',
-        userContact: '9876543210',
-        bugTitle: 'Login spinner',
-        description: 'Café — 日本語 🚀',
-        deviceModel: 'OnePlus CPH2449 (Android 13)',
-        createdAt: DateTime(2026, 12, 4, 20, 5, 10),
-      );
+    test(
+      'saves UTF-8 BOM CSV with unicode into Download/UserFeedback',
+      () async {
+        final entry = FeedbackEntry(
+          ownerEmail: 'owner@example.com',
+          userName: 'Carol',
+          userEmail: 'carol@example.com',
+          userContact: '9876543210',
+          bugTitle: 'Login spinner',
+          description: 'Café — 日本語 🚀',
+          deviceModel: 'OnePlus CPH2449 (Android 13)',
+          createdAt: DateTime(2026, 12, 4, 20, 5, 10),
+        );
 
-      final location = await exportService.exportFeedbackToCsv(
-        [entry],
-        timestamp: DateTime(2026, 12, 4, 20, 5, 10),
-      );
+        final location = await exportService.exportFeedbackToCsv([
+          entry,
+        ], timestamp: DateTime(2026, 12, 4, 20, 5, 10));
 
-      final bytes = fakeChannel.capturedBytes!;
-      expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
-      expect(fakeChannel.capturedFileName, 'feedback_export_20261204_200510.csv');
-      expect(fakeChannel.capturedMimeType, 'text/csv');
-      expect(fakeChannel.capturedSubFolder, 'UserFeedback');
+        final bytes = fakeChannel.capturedBytes!;
+        expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
+        expect(
+          fakeChannel.capturedFileName,
+          'feedback_export_20261204_200510.csv',
+        );
+        expect(fakeChannel.capturedMimeType, 'text/csv');
+        expect(fakeChannel.capturedSubFolder, 'UserFeedback');
 
-      final parsedRows = csv.decode(utf8.decode(bytes.sublist(3)));
-      expect(parsedRows[0], ExportService.csvHeaders);
-      expect(parsedRows[1][4], 'Café — 日本語 🚀');
-      expect(location, 'Download/UserFeedback/feedback_export_20261204_200510.csv');
-    });
+        final parsedRows = csv.decode(utf8.decode(bytes.sublist(3)));
+        expect(parsedRows[0], ExportService.csvHeaders);
+        expect(parsedRows[1][4], 'Café — 日本語 🚀');
+        expect(
+          location,
+          'Download/UserFeedback/feedback_export_20261204_200510.csv',
+        );
+      },
+    );
+
+    test(
+      'neutralizes CSV formula injection with quotes, commas, newlines, emoji, and Hindi',
+      () {
+        final hostile = [
+          FeedbackEntry(
+            ownerEmail: 'owner@example.com',
+            userName: '=HYPERLINK("http://evil.com","click")',
+            userEmail: 'a@example.com',
+            userContact: '5551234',
+            bugTitle: '+CMD|"/C calc"',
+            description: '-2+3, "quote"\nLine2 🚀 नमस्ते दुनिया',
+            deviceModel: '@SUM(A1:A2)',
+            createdAt: DateTime(2026, 12, 5),
+          ),
+          FeedbackEntry(
+            ownerEmail: 'owner@example.com',
+            userName: 'Bob',
+            userEmail: 'b@example.com',
+            userContact: '5559999',
+            bugTitle: '\r+1+1',
+            description: '\t=evil',
+            deviceModel: 'RMX5110',
+            createdAt: DateTime(2026, 12, 5),
+          ),
+        ];
+
+        final decoded = csv.decode(exportService.buildCsv(hostile));
+        expect(
+          decoded[1][1],
+          '\'=HYPERLINK("http://evil.com","click") | a@example.com | 5551234',
+        );
+        expect(decoded[1][2], '\'+CMD|"/C calc"');
+        expect(decoded[1][3], '\'@SUM(A1:A2)');
+        expect(decoded[1][4], '\'-2+3, "quote"\nLine2 🚀 नमस्ते दुनिया');
+        expect(decoded[2][2], '\'\r+1+1');
+        expect(decoded[2][4], '\'\t=evil');
+      },
+    );
   });
 }

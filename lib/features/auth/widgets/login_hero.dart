@@ -5,11 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import 'floating_blobs.dart';
 
 class LoginHero extends StatelessWidget {
-  const LoginHero({
-    super.key,
-    this.onDebugLongPress,
-    this.curvedBottom = true,
-  });
+  const LoginHero({super.key, this.onDebugLongPress, this.curvedBottom = true});
 
   final VoidCallback? onDebugLongPress;
   final bool curvedBottom;
@@ -99,9 +95,10 @@ class _BreathingGlassCardState extends State<_BreathingGlassCard>
       vsync: this,
       duration: const Duration(milliseconds: 3000),
     );
-    _scale = Tween<double>(begin: 1.0, end: 1.045).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: 1.045,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override

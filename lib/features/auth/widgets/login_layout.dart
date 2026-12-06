@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_spacing.dart';
 import 'login_hero.dart';
 import 'login_sheet_content.dart';
+import 'login_wide_layout.dart';
 
 class LoginLayout extends StatelessWidget {
   const LoginLayout({
@@ -41,7 +42,7 @@ class LoginLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= 700) {
-          return _WideLayout(
+          return WideLoginLayout(
             hero: _buildHero(curvedBottom: false, animateEntry: animateEntry),
             sheet: sheet,
           );
@@ -117,9 +118,13 @@ class _PortraitLayout extends StatelessWidget {
 
     final animatedCard = animateEntry
         ? card
-            .animate()
-            .fadeIn(delay: 100.ms, duration: 300.ms, curve: Curves.easeOutCubic)
-            .slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic)
+              .animate()
+              .fadeIn(
+                delay: 100.ms,
+                duration: 300.ms,
+                curve: Curves.easeOutCubic,
+              )
+              .slideY(begin: 0.06, end: 0)
         : card;
 
     return SingleChildScrollView(
@@ -141,36 +146,6 @@ class _PortraitLayout extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _WideLayout extends StatelessWidget {
-  const _WideLayout({required this.hero, required this.sheet});
-
-  final Widget hero;
-  final Widget sheet;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(flex: 5, child: hero),
-        Expanded(
-          flex: 6,
-          child: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: sheet,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

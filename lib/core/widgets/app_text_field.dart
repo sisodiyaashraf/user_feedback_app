@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-import '../theme/app_spacing.dart';
 import 'app_field_affixes.dart';
 
 class AppTextField extends StatefulWidget {
@@ -147,9 +146,4 @@ class _AppTextFieldState extends State<AppTextField> {
         .fadeIn(duration: 200.ms)
         .slideY(begin: -0.15, end: 0);
   }
-}
-
-extension CardSpacingHelper on Widget {
-  Widget withBottomGap([double gap = AppSpacing.md]) =>
-      Padding(padding: EdgeInsets.only(bottom: gap), child: this);
 }

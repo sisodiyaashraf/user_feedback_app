@@ -4,11 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
 class LoginErrorBanner extends StatelessWidget {
-  const LoginErrorBanner({
-    super.key,
-    required this.message,
-    this.onDismiss,
-  });
+  const LoginErrorBanner({super.key, required this.message, this.onDismiss});
 
   final String? message;
   final VoidCallback? onDismiss;
@@ -23,7 +19,9 @@ class LoginErrorBanner extends StatelessWidget {
         ? const Color(0xFF331B1E)
         : AppColors.error.withValues(alpha: 0.08);
     final borderColor = AppColors.error.withValues(alpha: isDark ? 0.55 : 0.35);
-    final textColor = isDark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C);
+    final textColor = isDark
+        ? const Color(0xFFFCA5A5)
+        : const Color(0xFFB91C1C);
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),

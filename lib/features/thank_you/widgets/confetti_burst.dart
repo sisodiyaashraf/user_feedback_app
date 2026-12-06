@@ -97,7 +97,7 @@ class _Particle {
 
 class _ConfettiPainter extends CustomPainter {
   _ConfettiPainter({required this.progress, required this.particles})
-      : super(repaint: progress);
+    : super(repaint: progress);
 
   final Animation<double> progress;
   final List<_Particle> particles;
@@ -125,7 +125,11 @@ class _ConfettiPainter extends CustomPainter {
       } else {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 0.6),
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: p.size,
+              height: p.size * 0.6,
+            ),
             const Radius.circular(1.5),
           ),
           paint,

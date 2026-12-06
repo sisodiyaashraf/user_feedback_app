@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/models/media_item.dart';
+import 'media_fallback_preview.dart';
 
 class MediaThumbnailTile extends StatefulWidget {
   const MediaThumbnailTile({
@@ -60,19 +61,21 @@ class _MediaThumbnailTileState extends State<MediaThumbnailTile> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: colors.surfaceContainerHighest,
-                  border: Border.all(color: colors.outline.withValues(alpha: 0.7)),
+                  border: Border.all(
+                    color: colors.outline.withValues(alpha: 0.7),
+                  ),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusInput),
                 ),
                 child: !isVideo && !widget.item.uri.startsWith('content://')
                     ? Image.file(
                         File(widget.item.uri),
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _FallbackPreview(
+                        errorBuilder: (_, _, _) => MediaFallbackPreview(
                           icon: Icons.image_outlined,
                           label: fileName,
                         ),
                       )
-                    : _FallbackPreview(
+                    : MediaFallbackPreview(
                         icon: isVideo
                             ? Icons.videocam_rounded
                             : Icons.image_outlined,
@@ -85,7 +88,10 @@ class _MediaThumbnailTileState extends State<MediaThumbnailTile> {
                 left: 6,
                 bottom: 6,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(8),
@@ -93,7 +99,11 @@ class _MediaThumbnailTileState extends State<MediaThumbnailTile> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.play_arrow_rounded, size: 14, color: Colors.white),
+                      Icon(
+                        Icons.play_arrow_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      ),
                       SizedBox(width: 2),
                       Text(
                         'VIDEO',
@@ -121,7 +131,11 @@ class _MediaThumbnailTileState extends State<MediaThumbnailTile> {
                     onTap: widget.enabled ? _triggerRemove : null,
                     child: const Padding(
                       padding: EdgeInsets.all(6),
-                      child: Icon(Icons.close_rounded, size: 15, color: Colors.white),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 15,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -137,34 +151,5 @@ class _MediaThumbnailTileState extends State<MediaThumbnailTile> {
         .animate()
         .fadeIn(duration: 220.ms)
         .scale(begin: const Offset(0.88, 0.88), end: const Offset(1, 1));
-  }
-}
-
-class _FallbackPreview extends StatelessWidget {
-  const _FallbackPreview({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xs),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 28, color: theme.colorScheme.primary),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelMedium,
-          ),
-        ],
-      ),
-    );
   }
 }

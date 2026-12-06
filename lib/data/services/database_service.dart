@@ -6,6 +6,7 @@ import '../../core/constants/db_constants.dart';
 import '../../core/utils/app_logger.dart';
 import '../models/feedback_entry.dart';
 import '../models/media_item.dart';
+import 'database_media_helper.dart';
 
 class DatabaseService {
   DatabaseService._internal([this._customPath]);
@@ -25,7 +26,8 @@ class DatabaseService {
   Future<Database> get database async => _database ??= await _openDatabase();
 
   Future<Database> _openDatabase() async {
-    final path = _customPath ??
+    final path =
+        _customPath ??
         p.join(await getDatabasesPath(), DbConstants.databaseName);
     return openDatabase(
       path,
@@ -41,18 +43,8 @@ class DatabaseService {
     await db.execute(DbConstants.createMediaTableSql);
   }
 
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      final cols = await db.rawQuery('PRAGMA table_info(${DbConstants.feedbackTable})');
-      final hasCat = cols.any((c) => c['name'] == DbConstants.colCategory);
-      if (!hasCat) {
-        await db.execute(
-          'ALTER TABLE ${DbConstants.feedbackTable} ADD COLUMN ${DbConstants.colCategory} TEXT',
-        );
-      }
-      AppLogger.db('migrated schema v$oldVersion -> v$newVersion');
-    }
-  }
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) =>
+      upgradeFeedbackDatabase(db, oldVersion, newVersion);
 
   Future<int> insertFeedback(
     FeedbackEntry entry, {
@@ -60,14 +52,21 @@ class DatabaseService {
   }) async {
     final db = await database;
     final id = await db.transaction((txn) async {
-      final feedbackId = await txn.insert(DbConstants.feedbackTable, entry.toMap());
+      final feedbackId = await txn.insert(
+        DbConstants.feedbackTable,
+        entry.toMap(),
+      );
       final items = mediaItems.isNotEmpty
           ? mediaItems
-          : entry.mediaPaths.map(_inferMediaItem).toList();
+          : entry.mediaPaths.map(inferMediaItemFromPath).toList();
       for (final item in items) {
         await txn.insert(
           DbConstants.mediaTable,
-          MediaItem(feedbackId: feedbackId, uri: item.uri, type: item.type).toMap(),
+          MediaItem(
+            feedbackId: feedbackId,
+            uri: item.uri,
+            type: item.type,
+          ).toMap(),
         );
       }
       return feedbackId;
@@ -122,10 +121,12 @@ class DatabaseService {
       }
     }
     return rows
-        .map((r) => FeedbackEntry.fromMap(
-              r,
-              mediaPaths: mediaMap[r[DbConstants.colId]] ?? const [],
-            ))
+        .map(
+          (r) => FeedbackEntry.fromMap(
+            r,
+            mediaPaths: mediaMap[r[DbConstants.colId]] ?? const [],
+          ),
+        )
         .toList();
   }
 
@@ -165,14 +166,5 @@ class DatabaseService {
   Future<void> close() async {
     await _database?.close();
     _database = null;
-  }
-
-  MediaItem _inferMediaItem(String path) {
-    final lower = path.toLowerCase();
-    const videoExts = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
-    return MediaItem(
-      uri: path,
-      type: videoExts.any(lower.endsWith) ? MediaType.video : MediaType.image,
-    );
   }
 }

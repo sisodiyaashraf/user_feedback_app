@@ -47,12 +47,14 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
 
     return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
       listenWhen: (prev, curr) =>
-          prev.bugTitle != curr.bugTitle || prev.description != curr.description,
+          prev.bugTitle != curr.bugTitle ||
+          prev.description != curr.description,
       listener: (context, state) {
         if (state.bugTitle.isEmpty && _titleController.text.isNotEmpty) {
           _titleController.clear();
         }
-        if (state.description.isEmpty && _descriptionController.text.isNotEmpty) {
+        if (state.description.isEmpty &&
+            _descriptionController.text.isNotEmpty) {
           _descriptionController.clear();
         }
       },
@@ -73,10 +75,12 @@ class _BugDescriptionFormState extends State<BugDescriptionForm> {
             AnimatedCrossFade(
               firstChild: const BugTipsHintCard(),
               secondChild: const SizedBox.shrink(),
-              crossFadeState:
-                  hasTyped ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-              duration:
-                  disableAnim ? Duration.zero : const Duration(milliseconds: 220),
+              crossFadeState: hasTyped
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              duration: disableAnim
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
               sizeCurve: Curves.easeOutCubic,
             ),
             AppTextField(

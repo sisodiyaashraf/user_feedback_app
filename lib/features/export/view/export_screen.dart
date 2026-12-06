@@ -16,9 +16,7 @@ class ExportScreen extends StatelessWidget {
         title: const Text('Export Feedback'),
       ),
       body: const ResponsiveBody(
-        child: AppSurfaceCard(
-          child: ExportSheetContent(showDragHandle: false),
-        ),
+        child: AppSurfaceCard(child: ExportSheetContent(showDragHandle: false)),
       ),
     );
   }

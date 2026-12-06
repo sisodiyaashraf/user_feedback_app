@@ -116,7 +116,9 @@ class _CategoryChip extends StatelessWidget {
                     : colors.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 border: Border.all(
-                  color: selected ? colors.primary : colors.outline.withValues(alpha: 0.4),
+                  color: selected
+                      ? colors.primary
+                      : colors.outline.withValues(alpha: 0.4),
                 ),
               ),
               child: Row(

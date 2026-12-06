@@ -1,10 +1,7 @@
 import 'package:flutter/services.dart';
 
 class SavedMediaStoreFile {
-  const SavedMediaStoreFile({
-    required this.uri,
-    required this.displayPath,
-  });
+  const SavedMediaStoreFile({required this.uri, required this.displayPath});
 
   final String uri;
   final String displayPath;
@@ -22,16 +19,14 @@ class MediaStoreChannel {
     Uint8List? bytes,
     String subFolder = '',
   }) async {
-    final result = await _channel.invokeMapMethod<String, dynamic>(
-      'saveToDownloads',
-      {
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'sourcePath': sourcePath,
-        'bytes': bytes,
-        'subFolder': subFolder,
-      },
-    );
+    final result = await _channel
+        .invokeMapMethod<String, dynamic>('saveToDownloads', {
+          'fileName': fileName,
+          'mimeType': mimeType,
+          'sourcePath': sourcePath,
+          'bytes': bytes,
+          'subFolder': subFolder,
+        });
     if (result == null) {
       throw PlatformException(
         code: 'null_result',

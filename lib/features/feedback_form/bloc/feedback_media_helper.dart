@@ -50,7 +50,8 @@ Future<FeedbackFormState> pickAndStageMedia({
     AppLogger.media('picker error kind=${kind.name}');
     return state.copyWith(
       isPickingMedia: false,
-      mediaPickError: 'Could not access media. Check permissions and try again.',
+      mediaPickError:
+          'Could not access media. Check permissions and try again.',
     );
   }
 }

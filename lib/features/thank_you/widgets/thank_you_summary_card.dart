@@ -36,7 +36,11 @@ class ThankYouSummaryCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.person_outline_rounded, size: 16, color: colors.primary),
+              Icon(
+                Icons.person_outline_rounded,
+                size: 16,
+                color: colors.primary,
+              ),
               const SizedBox(width: 6),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 160),
@@ -65,7 +69,11 @@ class ThankYouSummaryCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.attach_file_rounded, size: 15, color: colors.onSurfaceVariant),
+              Icon(
+                Icons.attach_file_rounded,
+                size: 15,
+                color: colors.onSurfaceVariant,
+              ),
               const SizedBox(width: 4),
               Text(mediaText, style: theme.textTheme.labelMedium),
             ],
@@ -73,7 +81,11 @@ class ThankYouSummaryCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.schedule_rounded, size: 15, color: colors.onSurfaceVariant),
+              Icon(
+                Icons.schedule_rounded,
+                size: 15,
+                color: colors.onSurfaceVariant,
+              ),
               const SizedBox(width: 4),
               Text(timeLabel, style: theme.textTheme.labelMedium),
             ],

@@ -35,9 +35,17 @@ class ExportStatusContent extends StatelessWidget {
           isLoading: isLoading,
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+        Text(
+          title,
+          style: theme.textTheme.titleMedium,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: AppSpacing.xxs),
-        Text(subtitle, style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+        Text(
+          subtitle,
+          style: theme.textTheme.bodyMedium,
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }
@@ -67,7 +75,11 @@ class ExportSuccessContent extends StatelessWidget {
           accentColor: AppColors.success,
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(fileName, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+        Text(
+          fileName,
+          style: theme.textTheme.titleMedium,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: AppSpacing.xxs),
         Text(
           'Saved to Downloads/UserFeedback',
@@ -84,7 +96,10 @@ class ExportSuccessContent extends StatelessWidget {
             minimumSize: const Size(140, 44),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           ),
-          icon: Icon(copied ? Icons.check_rounded : Icons.copy_rounded, size: 17),
+          icon: Icon(
+            copied ? Icons.check_rounded : Icons.copy_rounded,
+            size: 17,
+          ),
           label: Text(copied ? 'Path copied' : 'Copy path'),
         ),
       ],
@@ -101,14 +116,23 @@ class ExportFailureContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final lower = reason.toLowerCase();
     final (IconData icon, String title) = switch (lower) {
-      _ when lower.contains('cancel') =>
-        (Icons.do_not_disturb_on_outlined, 'Verification canceled'),
-      _ when lower.contains('enroll') || lower.contains('pin') || lower.contains('set up') =>
+      _ when lower.contains('cancel') => (
+        Icons.do_not_disturb_on_outlined,
+        'Verification canceled',
+      ),
+      _
+          when lower.contains('enroll') ||
+              lower.contains('pin') ||
+              lower.contains('set up') =>
         (Icons.lock_open_rounded, 'Screen lock required'),
-      _ when lower.contains('support') || lower.contains('available') =>
-        (Icons.phonelink_erase_outlined, 'Authentication unavailable'),
-      _ when lower.contains('lock') || lower.contains('attempt') =>
-        (Icons.timer_outlined, 'Temporarily locked out'),
+      _ when lower.contains('support') || lower.contains('available') => (
+        Icons.phonelink_erase_outlined,
+        'Authentication unavailable',
+      ),
+      _ when lower.contains('lock') || lower.contains('attempt') => (
+        Icons.timer_outlined,
+        'Temporarily locked out',
+      ),
       _ => (Icons.error_outline_rounded, 'Export paused'),
     };
     return ExportStatusContent(

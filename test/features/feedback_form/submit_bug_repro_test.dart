@@ -68,128 +68,146 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  test('repro 1 fixed: double FeedbackSubmitted inserts exactly one row', () async {
-    final repo = _SlowFakeRepository();
-    final bloc = FeedbackFormBloc(
-      deviceService: _FakeDeviceService(),
-      feedbackRepository: repo,
-      authService: _FakeAuthService(),
-      mediaService: MediaService(),
-    )
-      ..add(const UserNameChanged('Alex'))
-      ..add(const UserEmailChanged('alex@example.com'))
-      ..add(const UserContactChanged('5551234567'))
-      ..add(const CategorySelected('Crash'))
-      ..add(const BugTitleChanged('Crash bug'))
-      ..add(const BugDescriptionChanged('App crashes when tapping Save.'));
+  test(
+    'repro 1 fixed: double FeedbackSubmitted inserts exactly one row',
+    () async {
+      final repo = _SlowFakeRepository();
+      final bloc =
+          FeedbackFormBloc(
+              deviceService: _FakeDeviceService(),
+              feedbackRepository: repo,
+              authService: _FakeAuthService(),
+              mediaService: MediaService(),
+            )
+            ..add(const UserNameChanged('Alex'))
+            ..add(const UserEmailChanged('alex@example.com'))
+            ..add(const UserContactChanged('5551234567'))
+            ..add(const CategorySelected('Crash'))
+            ..add(const BugTitleChanged('Crash bug'))
+            ..add(
+              const BugDescriptionChanged('App crashes when tapping Save.'),
+            );
 
-    bloc
-      ..add(const FeedbackSubmitted())
-      ..add(const FeedbackSubmitted());
+      bloc
+        ..add(const FeedbackSubmitted())
+        ..add(const FeedbackSubmitted());
 
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    expect(repo.insertCount, 1);
-    expect(bloc.state.submissionStatus, isA<SubmissionSuccess>());
-    await bloc.close();
-  });
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(repo.insertCount, 1);
+      expect(bloc.state.submissionStatus, isA<SubmissionSuccess>());
+      await bloc.close();
+    },
+  );
 
-  test('repro 2 fixed: reset during slow submit is ignored and preserves success', () async {
-    final repo = _SlowFakeRepository();
-    final bloc = FeedbackFormBloc(
-      deviceService: _FakeDeviceService(),
-      feedbackRepository: repo,
-      authService: _FakeAuthService(),
-      mediaService: MediaService(),
-    )
-      ..add(const UserNameChanged('Alex'))
-      ..add(const UserEmailChanged('alex@example.com'))
-      ..add(const UserContactChanged('5551234567'))
-      ..add(const CategorySelected('Crash'))
-      ..add(const BugTitleChanged('Crash bug'))
-      ..add(const BugDescriptionChanged('App crashes when tapping Save.'));
+  test(
+    'repro 2 fixed: reset during slow submit is ignored and preserves success',
+    () async {
+      final repo = _SlowFakeRepository();
+      final bloc =
+          FeedbackFormBloc(
+              deviceService: _FakeDeviceService(),
+              feedbackRepository: repo,
+              authService: _FakeAuthService(),
+              mediaService: MediaService(),
+            )
+            ..add(const UserNameChanged('Alex'))
+            ..add(const UserEmailChanged('alex@example.com'))
+            ..add(const UserContactChanged('5551234567'))
+            ..add(const CategorySelected('Crash'))
+            ..add(const BugTitleChanged('Crash bug'))
+            ..add(
+              const BugDescriptionChanged('App crashes when tapping Save.'),
+            );
 
-    bloc.add(const FeedbackSubmitted());
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    bloc.add(const FeedbackFormReset());
-    await Future<void>.delayed(const Duration(milliseconds: 150));
+      bloc.add(const FeedbackSubmitted());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      bloc.add(const FeedbackFormReset());
+      await Future<void>.delayed(const Duration(milliseconds: 150));
 
-    expect(bloc.state.submissionStatus, isA<SubmissionSuccess>());
-    expect(bloc.state.userName, 'Alex');
-    await bloc.close();
-  });
+      expect(bloc.state.submissionStatus, isA<SubmissionSuccess>());
+      expect(bloc.state.userName, 'Alex');
+      await bloc.close();
+    },
+  );
 
-  testWidgets('repro 3 fixed: full flow submit lands on ThankYouScreen reliably', (tester) async {
-    final repo = _SlowFakeRepository();
-    final formBloc = FeedbackFormBloc(
-      deviceService: _FakeDeviceService(),
-      feedbackRepository: repo,
-      authService: _FakeAuthService(),
-      mediaService: MediaService(),
-    );
+  testWidgets(
+    'repro 3 fixed: full flow submit lands on ThankYouScreen reliably',
+    (tester) async {
+      final repo = _SlowFakeRepository();
+      final formBloc = FeedbackFormBloc(
+        deviceService: _FakeDeviceService(),
+        feedbackRepository: repo,
+        authService: _FakeAuthService(),
+        mediaService: MediaService(),
+      );
 
-    final router = GoRouter(
-      initialLocation: RouteNames.userDetails,
-      routes: [
-        GoRoute(
-          path: RouteNames.userDetails,
-          builder: (_, _) => const UserDetailsScreen(),
-        ),
-        GoRoute(
-          path: RouteNames.bugDescription,
-          builder: (_, _) => const BugDescriptionScreen(),
-        ),
-        GoRoute(
-          path: RouteNames.media,
-          builder: (_, _) => const MediaCollectionScreen(),
-        ),
-        GoRoute(
-          path: RouteNames.thankYou,
-          builder: (_, state) => BlocProvider(
-            create: (_) => ThankYouBloc()..add(const ThankYouStarted()),
-            child: ThankYouScreen(summary: state.extra as SubmissionSummary?),
+      final router = GoRouter(
+        initialLocation: RouteNames.userDetails,
+        routes: [
+          GoRoute(
+            path: RouteNames.userDetails,
+            builder: (_, _) => const UserDetailsScreen(),
+          ),
+          GoRoute(
+            path: RouteNames.bugDescription,
+            builder: (_, _) => const BugDescriptionScreen(),
+          ),
+          GoRoute(
+            path: RouteNames.media,
+            builder: (_, _) => const MediaCollectionScreen(),
+          ),
+          GoRoute(
+            path: RouteNames.thankYou,
+            builder: (_, state) => BlocProvider(
+              create: (_) => ThankYouBloc()..add(const ThankYouStarted()),
+              child: ThankYouScreen(summary: state.extra as SubmissionSummary?),
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        BlocProvider(
+          create: (_) => formBloc,
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
           ),
         ),
-      ],
-    );
+      );
+      await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.pumpWidget(
-      BlocProvider(
-        create: (_) => formBloc,
-        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 400));
+      formBloc
+        ..add(const UserNameChanged('Alex Morgan'))
+        ..add(const UserEmailChanged('alex@example.com'))
+        ..add(const UserContactChanged('5551234567'))
+        ..add(const UserDetailsSubmitted());
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
 
-    formBloc
-      ..add(const UserNameChanged('Alex Morgan'))
-      ..add(const UserEmailChanged('alex@example.com'))
-      ..add(const UserContactChanged('5551234567'))
-      ..add(const UserDetailsSubmitted());
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
+      formBloc
+        ..add(const CategorySelected('Crash'))
+        ..add(const BugTitleChanged('Crash bug'))
+        ..add(const BugDescriptionChanged('App crashes when tapping Save.'))
+        ..add(const BugDescriptionSubmitted());
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
 
-    formBloc
-      ..add(const CategorySelected('Crash'))
-      ..add(const BugTitleChanged('Crash bug'))
-      ..add(const BugDescriptionChanged('App crashes when tapping Save.'))
-      ..add(const BugDescriptionSubmitted());
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Submit Feedback'), findsOneWidget);
+      formBloc.add(const FeedbackSubmitted());
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Submit Feedback'), findsOneWidget);
-    formBloc.add(const FeedbackSubmitted());
-    await tester.pump(const Duration(milliseconds: 120));
-    await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Thank you!'), findsOneWidget);
+      expect(find.textContaining('Saved #1 for Alex Morgan'), findsOneWidget);
 
-    expect(find.text('Thank you!'), findsOneWidget);
-    expect(find.textContaining('Saved #1 for Alex Morgan'), findsOneWidget);
+      await tester.tap(find.text('Submit another'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Tell us who is reporting'), findsOneWidget);
 
-    await tester.tap(find.text('Submit another'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Tell us who is reporting'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    router.dispose();
-  });
+      await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
+    },
+  );
 }

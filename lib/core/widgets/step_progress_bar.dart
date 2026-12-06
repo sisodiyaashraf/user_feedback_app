@@ -124,14 +124,16 @@ class _StepDotLabel extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final highlighted = isActive || isCompleted;
-    final duration = animate ? const Duration(milliseconds: 220) : Duration.zero;
+    final duration = animate
+        ? const Duration(milliseconds: 220)
+        : Duration.zero;
 
     return Row(
       mainAxisAlignment: index == 1
           ? MainAxisAlignment.start
           : index == 3
-              ? MainAxisAlignment.end
-              : MainAxisAlignment.center,
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedContainer(

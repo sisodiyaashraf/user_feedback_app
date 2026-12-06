@@ -23,7 +23,11 @@ class BugTipsHintCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.lightbulb_outline_rounded, size: 18, color: colors.primary),
+          Icon(
+            Icons.lightbulb_outline_rounded,
+            size: 18,
+            color: colors.primary,
+          ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(

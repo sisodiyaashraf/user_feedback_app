@@ -64,10 +64,7 @@ class AppScreenHeader extends StatelessWidget {
       ],
     );
 
-    final subtitleWidget = Text(
-      subtitle,
-      style: theme.textTheme.bodyMedium,
-    );
+    final subtitleWidget = Text(subtitle, style: theme.textTheme.bodyMedium);
 
     if (disableAnim) {
       return Column(

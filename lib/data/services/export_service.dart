@@ -29,14 +29,23 @@ class ExportService {
       csvHeaders,
       for (final entry in entries)
         [
-          entry.ownerEmail,
-          _formatUserDetails(entry),
-          _formatBugIssue(entry),
-          entry.deviceModel,
-          _formatDescriptionAndMedia(entry),
+          _sanitizeCsvCell(entry.ownerEmail),
+          _sanitizeCsvCell(_formatUserDetails(entry)),
+          _sanitizeCsvCell(_formatBugIssue(entry)),
+          _sanitizeCsvCell(entry.deviceModel),
+          _sanitizeCsvCell(_formatDescriptionAndMedia(entry)),
         ],
     ];
     return csv.encode(rows);
+  }
+
+  String _sanitizeCsvCell(String value) {
+    if (value.isEmpty) return value;
+    const triggers = ['=', '+', '-', '@', '\t', '\r'];
+    if (triggers.any(value.startsWith)) {
+      return "'$value";
+    }
+    return value;
   }
 
   Future<String> exportFeedbackToCsv(
@@ -48,7 +57,12 @@ class ExportService {
     final fileName = 'feedback_export_$formattedTime.csv';
     final csvContent = buildCsv(entries);
     // Prepend UTF-8 BOM so Microsoft Excel and Google Sheets decode UTF-8 cleanly.
-    final bytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(csvContent)]);
+    final bytes = Uint8List.fromList([
+      0xEF,
+      0xBB,
+      0xBF,
+      ...utf8.encode(csvContent),
+    ]);
 
     final saved = await _mediaStore.saveToDownloads(
       fileName: fileName,
@@ -57,7 +71,9 @@ class ExportService {
       subFolder: exportSubFolder,
     );
 
-    final location = saved.displayPath.isNotEmpty ? saved.displayPath : saved.uri;
+    final location = saved.displayPath.isNotEmpty
+        ? saved.displayPath
+        : saved.uri;
     AppLogger.export('saved $location rows=${entries.length}');
     return location;
   }

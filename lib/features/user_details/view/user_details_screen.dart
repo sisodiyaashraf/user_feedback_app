@@ -69,7 +69,8 @@ class UserDetailsScreen extends StatelessWidget {
         listenWhen: (prev, curr) =>
             curr.userDetailsValidTick > prev.userDetailsValidTick,
         listener: (context, state) {
-          if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          if (!context.mounted ||
+              !(ModalRoute.of(context)?.isCurrent ?? true)) {
             return;
           }
           AppLogger.nav('-> ${RouteNames.bugDescription}');
@@ -123,9 +124,9 @@ class UserDetailsScreen extends StatelessWidget {
                 child: AnimatedPrimaryButton(
                   label: 'Continue',
                   icon: Icons.arrow_forward_rounded,
-                  onPressed: () => context
-                      .read<FeedbackFormBloc>()
-                      .add(const UserDetailsSubmitted()),
+                  onPressed: () => context.read<FeedbackFormBloc>().add(
+                    const UserDetailsSubmitted(),
+                  ),
                 ),
               ),
             ),

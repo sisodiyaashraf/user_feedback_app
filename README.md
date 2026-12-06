@@ -1,43 +1,54 @@
-# User Feedback Application
+# Feedback Hub (`user_feedback_app`)
 
-An Android-first Flutter application where a signed-in device owner collects structured bug reports (user details, issue description, and optional images/videos), stores them locally in SQLite, and exports owner-isolated records to CSV after biometric or device credential authentication.
+An Android-first Flutter application where a signed-in device owner collects structured bug reports (user details, category & description, optional images/videos), persists them in an owner-isolated SQLite database, and exports CSV reports to `Download/UserFeedback` after biometric or device credential authentication.
 
 ---
 
 ## Features
-- **Device Owner Auth:** Google Sign-In via Firebase Authentication (`firebase_auth` + `google_sign_in` v7) with automatic session restore on restart and auth-guarded routing.
-- **Multi-step Feedback Capture:** Responsive 3-step form (`User Details` -> `Bug Description` -> `Media Collection`) with inline validation, `Brand Model (Android X)` detection, and `"Entries today"` live counter.
-- **Scoped Storage via MediaStore:** Images, videos (`feedback_<timestamp>_<index>.jpg/mp4`), and CSV exports (`feedback_export_<yyyyMMdd_HHmmss>.csv`) are saved to public `Download/UserFeedback` via a native Kotlin `MethodChannel` with an Android 9 and below fallback.
-- **Owner-Isolated SQLite Storage:** `DatabaseService` (`sqflite`, v2 schema with `feedback` and `media` tables, `ON DELETE CASCADE`, and atomic transactions) wrapped by `FeedbackRepository`.
-- **Biometric-Gated CSV Export:** Prompts fingerprint/face/device PIN (`local_auth`, `biometricOnly: false`) before reading entries or generating the 5-column RFC-4180 UTF-8 BOM CSV.
+- **Owner-Only Google Auth:** Firebase Authentication + Google Sign-In (`google_sign_in` v7) with automatic session restore on restart, `go_router` auth redirect guard, and inline error feedback.
+- **Polished 5-Screen Capture Flow:** `Google Login` -> `User Details` (personalized greeting, live `Entries today` count, device chip, inline checkmarks) -> `Bug Description` (single-select category chips, collapsible tips card, live counters) -> `Media Collection` (up to 5 photos/videos via modal Camera/Gallery/Video sheet) -> `Thank You` (confetti, submission summary card, 3s circular countdown redirect).
+- **Scoped Storage via MediaStore:** Copied media (`feedback_<timestamp>_<index>.jpg/mp4`) and CSV files (`feedback_export_<yyyyMMdd_HHmmss>.csv`) are saved to public `Download/UserFeedback` via a native Kotlin `MethodChannel`, with an Android 9 and below `WRITE_EXTERNAL_STORAGE (maxSdkVersion 28)` fallback.
+- **SQLite Persistence & Owner Isolation:** `DatabaseService` (`sqflite`, schema v2 with `PRAGMA foreign_keys = ON`, `ON DELETE CASCADE`, and atomic transactions) behind `FeedbackRepository`. Every query filters by `owner_email`.
+- **Biometric-Gated Safe CSV Export:** Bottom sheet triggered from the owner profile menu (`Export data`). Verifies fingerprint/face/device PIN before reading DB rows and builds an RFC-4180 UTF-8 BOM 5-column CSV with spreadsheet formula-injection neutralization (`'`).
+
+---
+
+## Screenshots
+_Add device screenshots from `RMX5110` before final submission:_
+- `[ ] Login screen (light & dark)`
+- `[ ] User Details & owner profile sheet`
+- `[ ] Bug Description with category chips`
+- `[ ] Media Collection with thumbnails`
+- `[ ] Thank You summary & countdown`
+- `[ ] Export bottom sheet success state`
 
 ---
 
 ## Tech Stack
-- **Framework:** Flutter + Dart (Material 3, `Inter` via `google_fonts`, `flutter_animate`)
-- **State Management:** `flutter_bloc` + `equatable`
-- **DI & Routing:** `get_it`, `go_router`
-- **Auth & Device:** `firebase_core`, `firebase_auth`, `google_sign_in`, `device_info_plus`, `local_auth`
-- **Storage & Export:** `sqflite`, `path`, `image_picker`, `csv`, `intl`, native Kotlin `MediaStore` channel
+- **SDK & UI:** Flutter / Dart (`sdk ^3.10.4`), Material 3, `google_fonts: ^8.2.1` (`Inter`), `flutter_animate: ^4.5.2`, `flutter_svg: ^2.3.0` (`assets/images/google_g.svg`)
+- **State Management:** `flutter_bloc: ^9.1.2`, `equatable: ^3.0.0`
+- **DI & Routing:** `get_it: ^9.3.0`, `go_router: ^17.5.0`
+- **Auth & Device:** `firebase_core: ^5.1.0`, `firebase_auth: ^7.0.1`, `google_sign_in: ^7.2.0`, `local_auth: ^3.0.2`, `device_info_plus: ^13.3.0`
+- **Storage & Export:** `sqflite: ^2.4.2+1`, `path: ^1.9.1`, `image_picker: ^1.2.3`, `csv: ^8.0.0`, `intl: ^0.20.3`, Kotlin `MediaStore` `MethodChannel`
 
 ---
 
-## Architecture & DI Diagram
+## Architecture & DI
 
 ```text
-  UI Screens (Widgets dispatch events, render immutable BLoC states)
+  UI Screens & Bottom Sheets (React to immutable BLoC states; dispatch BLoC events)
        │
-       ├──► AuthBloc ──────────────────────────► AuthService (FirebaseAuth + GoogleSignIn)
+       ├──► AuthBloc ──────────────────────────► AuthService (FirebaseAuth + GoogleSignIn v7)
        ├──► FeedbackFormBloc ──► FeedbackRepository (SqliteFeedbackRepository) ──► DatabaseService (sqflite)
        │                     ├──► DeviceService (device_info_plus)
        │                     └──► MediaService ──► MediaStoreChannel (Kotlin MethodChannel)
-       ├──► ThankYouBloc (3s countdown + Timer disposal)
-       └──► ExportBloc ──────► BiometricService (local_auth)
+       ├──► ThankYouBloc (3s countdown timer + lifecycle pause/resume)
+       └──► ExportBloc ──────► BiometricService (local_auth, biometricOnly: false)
                            ├──► FeedbackRepository ──► DatabaseService
                            └──► ExportService ───────► MediaStoreChannel
 
-  All services & FeedbackRepository: registered as lazySingletons in get_it (service_locator.dart)
-  All BLoCs: registered as factories in get_it
+  Services & FeedbackRepository: lazySingletons in get_it (lib/core/di/service_locator.dart)
+  BLoCs: factories in get_it
 ```
 
 ---
@@ -46,58 +57,67 @@ An Android-first Flutter application where a signed-in device owner collects str
 
 ```text
 lib/
-├── main.dart                 # Firebase.initializeApp(DefaultFirebaseOptions), DI, BlocObserver
-├── app.dart                  # MultiBlocProvider + MaterialApp.router
-├── firebase_options.dart     # Generated by FlutterFire CLI (ignored in git)
+├── main.dart                     # Global error handlers, Firebase init, DI setup, BlocObserver
+├── app.dart                      # MultiBlocProvider, account-switch reset listener, MaterialApp.router
+├── firebase_options.dart         # Public Firebase client config (FlutterFire CLI)
 ├── core/
-│   ├── constants/            # db_constants.dart, route_names.dart
-│   ├── di/                   # service_locator.dart (get_it)
-│   ├── router/               # app_router.dart, page_transitions.dart
-│   ├── theme/                # app_colors, app_spacing, app_theme, app_typography
-│   ├── utils/                # app_bloc_observer.dart, validators.dart
-│   └── widgets/              # animated_primary_button, app_text_field, inline_error_banner, responsive_body, step_progress_bar
+│   ├── constants/                # db_constants.dart, route_names.dart
+│   ├── di/                       # service_locator.dart (get_it)
+│   ├── errors/                   # app_failure.dart
+│   ├── router/                   # app_router.dart, page_transitions.dart
+│   ├── theme/                    # app_colors, app_spacing, app_theme, app_typography
+│   ├── utils/                    # app_bloc_observer, app_logger, validators
+│   └── widgets/                  # Shared cards, inputs, step progress hero bar, sticky bottom bar
 ├── data/
-│   ├── models/               # biometric_auth_result, feedback_entry, media_item
-│   ├── repositories/         # feedback_repository.dart, sqlite_feedback_repository.dart
-│   └── services/             # auth_service, biometric_service, database_service, device_service, export_service, media_service, media_store_channel
+│   ├── models/                   # biometric_auth_result, feedback_entry, media_item, submission_summary
+│   ├── repositories/             # feedback_repository.dart, sqlite_feedback_repository.dart
+│   └── services/                 # auth, biometric, database, device, export, media, media_store_channel
 └── features/
-    ├── auth/                 # AuthBloc + Google Login screen
-    ├── user_details/         # Step 1 screen, form, device & Entries today chips, owner menu
-    ├── bug_description/      # Step 2 screen and multi-line bug form
-    ├── media_collection/     # Step 3 screen, picker chips, animated thumbnail grid
-    ├── thank_you/            # ThankYouBloc 3s countdown + CustomPainter checkmark
-    ├── feedback_form/        # Shared FeedbackFormBloc across Steps 1-3 + submission helper
-    └── export/               # ExportBloc + biometric-gated CSV export screen
+    ├── auth/                     # AuthBloc + Google Login hero UI & inline error banner
+    ├── user_details/             # Step 1 form, greeting, entries-today chip, owner profile sheet
+    ├── bug_description/          # Step 2 form, category chips, tips hint, live char counters
+    ├── media_collection/         # Step 3 dashed upload card, Camera/Gallery/Video sheet, grid
+    ├── thank_you/                # ThankYouBloc 3s circular countdown, confetti, summary card
+    ├── feedback_form/            # Shared FeedbackFormBloc + atomic submission/media/validation helpers
+    └── export/                   # ExportBloc + biometric-gated CSV step tracker bottom sheet
 ```
 
 ---
 
-## Firebase Setup
+## Firebase Setup & Build Notes
 1. Create a Firebase project and enable **Authentication -> Sign-in method -> Google**.
-2. Register Android app `com.example.user_feedback_app` and add your debug/release **SHA-1** and **SHA-256** keys (`cd android && ./gradlew signingReport`).
-3. Run `flutterfire configure` (generates `lib/firebase_options.dart` and downloads `android/app/google-services.json`).
-4. Note: `android/app/google-services.json`, `lib/firebase_options.dart`, `android/key.properties`, `*.jks`, and `*.keystore` are excluded in `.gitignore`.
+2. Register Android package `com.example.user_feedback_app` and add your debug/release **SHA-1** and **SHA-256** fingerprints (`cd android && ./gradlew signingReport`).
+3. Run `flutterfire configure` to populate `lib/firebase_options.dart` and `android/app/google-services.json`.
+4. **Public Firebase Config & Signing:** `google-services.json` and `firebase_options.dart` hold public Firebase client identifiers (excluded from `.gitignore` in template or kept locally here without any keystores/service accounts). Release builds in `android/app/build.gradle.kts` currently sign with the **debug keystore** so registered SHA-1/SHA-256 fingerprints allow Google Sign-In in both debug and release APKs without `ApiException 10`.
 
 ---
 
-## How to Run & Test
+## How to Run, Test & Build
 
 ```bash
 flutter pub get
+dart format lib test
 flutter analyze
 flutter test
-flutter run
+flutter build apk --debug
+flutter build apk --release
 ```
 
 ### How to Test Export
-1. Sign in with Google on an Android device (or emulator with Play Services + screen lock/fingerprint configured).
+1. Sign in with Google on an Android device with a configured fingerprint/PIN lock.
 2. Submit at least one feedback entry (optionally attach images/videos).
-3. On **User Details**, open the top-right app-bar menu -> **Export**.
-4. Tap **Export to CSV**, complete the biometric/PIN prompt, and inspect `Download/UserFeedback/feedback_export_<timestamp>.csv` in the device Files app or Google Sheets / Excel.
+3. Tap the top-right owner avatar in **User Details** -> **Export data**.
+4. Tap **Export to CSV**, pass biometric/PIN authentication, and inspect `Download/UserFeedback/feedback_export_<timestamp>.csv` in Files or Google Sheets.
 
 ---
 
+## Permissions Explained
+- `INTERNET`: Firebase Authentication and Google Sign-In.
+- `USE_BIOMETRIC`: Biometric/device-credential export gate via `local_auth`.
+- `CAMERA`: Camera capture option in `image_picker` (gallery/video uses Android Photo Picker on API 33+ without broad gallery permissions).
+- `WRITE_EXTERNAL_STORAGE (maxSdkVersion="28")`: Fallback file write into public `Downloads/UserFeedback` on Android 9 and below.
+
 ## Known Limitations
-- **Android-first:** The `MediaStore` `MethodChannel` and `DeviceService` target Android; desktop/iOS targets do not implement native `Downloads` export.
-- **Local-only storage:** Feedback entries and media stay on-device unless exported; uninstalling the app removes the SQLite database while exported CSV/media in `Download/UserFeedback` remain.
-- **Sign-In requirement:** Google Sign-In requires Google Play Services and a valid SHA-1/SHA-256 fingerprint registered in Firebase Console.
+- **Android-first:** `MediaStore` export and device model lookup target Android; iOS/desktop native export is not implemented.
+- **Android 9 fallback untested on hardware:** The API <= 28 write path was checked by code review while physical device testing ran on Android 16 (`RMX5110`).
+- **Local-only storage & process death:** Saved entries persist in SQLite across restarts, whereas in-progress unsaved form fields reset if Android kills the process mid-form.

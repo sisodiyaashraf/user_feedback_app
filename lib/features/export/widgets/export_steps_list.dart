@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../bloc/export_state.dart';
-
-enum _StepStatus { pending, active, done, error }
+import 'export_step_row.dart';
 
 class ExportStepsList extends StatelessWidget {
   const ExportStepsList({super.key, required this.state});
@@ -19,7 +17,7 @@ class ExportStepsList extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < steps.length; i++) ...[
-          _StepRow(
+          ExportStepRow(
             icon: steps[i].icon,
             title: steps[i].title,
             status: steps[i].status,
@@ -31,9 +29,11 @@ class ExportStepsList extends StatelessWidget {
                 margin: const EdgeInsets.only(left: 13),
                 width: 2,
                 height: 10,
-                color: steps[i].status == _StepStatus.done
+                color: steps[i].status == ExportStepStatus.done
                     ? AppColors.success.withValues(alpha: 0.5)
-                    : Theme.of(context).colorScheme.outline.withValues(alpha: 0.4),
+                    : Theme.of(
+                        context,
+                      ).colorScheme.outline.withValues(alpha: 0.4),
               ),
             ),
         ],
@@ -41,118 +41,104 @@ class ExportStepsList extends StatelessWidget {
     );
   }
 
-  List<({IconData icon, String title, _StepStatus status})> _resolveSteps(
+  List<({IconData icon, String title, ExportStepStatus status})> _resolveSteps(
     ExportState state,
   ) {
     return switch (state) {
       ExportIdle() || ExportEmpty() => const [
-        (icon: Icons.fingerprint_rounded, title: 'Verify identity', status: _StepStatus.pending),
-        (icon: Icons.table_chart_outlined, title: 'Create CSV', status: _StepStatus.pending),
-        (icon: Icons.download_done_rounded, title: 'Saved', status: _StepStatus.pending),
+        (
+          icon: Icons.fingerprint_rounded,
+          title: 'Verify identity',
+          status: ExportStepStatus.pending,
+        ),
+        (
+          icon: Icons.table_chart_outlined,
+          title: 'Create CSV',
+          status: ExportStepStatus.pending,
+        ),
+        (
+          icon: Icons.download_done_rounded,
+          title: 'Saved',
+          status: ExportStepStatus.pending,
+        ),
       ],
       ExportAuthenticating() => const [
-        (icon: Icons.fingerprint_rounded, title: 'Verify identity', status: _StepStatus.active),
-        (icon: Icons.table_chart_outlined, title: 'Create CSV', status: _StepStatus.pending),
-        (icon: Icons.download_done_rounded, title: 'Saved', status: _StepStatus.pending),
+        (
+          icon: Icons.fingerprint_rounded,
+          title: 'Verify identity',
+          status: ExportStepStatus.active,
+        ),
+        (
+          icon: Icons.table_chart_outlined,
+          title: 'Create CSV',
+          status: ExportStepStatus.pending,
+        ),
+        (
+          icon: Icons.download_done_rounded,
+          title: 'Saved',
+          status: ExportStepStatus.pending,
+        ),
       ],
       ExportInProgress() => const [
-        (icon: Icons.fingerprint_rounded, title: 'Verify identity', status: _StepStatus.done),
-        (icon: Icons.table_chart_outlined, title: 'Create CSV', status: _StepStatus.active),
-        (icon: Icons.download_done_rounded, title: 'Saved', status: _StepStatus.pending),
+        (
+          icon: Icons.fingerprint_rounded,
+          title: 'Verify identity',
+          status: ExportStepStatus.done,
+        ),
+        (
+          icon: Icons.table_chart_outlined,
+          title: 'Create CSV',
+          status: ExportStepStatus.active,
+        ),
+        (
+          icon: Icons.download_done_rounded,
+          title: 'Saved',
+          status: ExportStepStatus.pending,
+        ),
       ],
       ExportSuccess() => const [
-        (icon: Icons.fingerprint_rounded, title: 'Verify identity', status: _StepStatus.done),
-        (icon: Icons.table_chart_outlined, title: 'Create CSV', status: _StepStatus.done),
-        (icon: Icons.download_done_rounded, title: 'Saved', status: _StepStatus.done),
+        (
+          icon: Icons.fingerprint_rounded,
+          title: 'Verify identity',
+          status: ExportStepStatus.done,
+        ),
+        (
+          icon: Icons.table_chart_outlined,
+          title: 'Create CSV',
+          status: ExportStepStatus.done,
+        ),
+        (
+          icon: Icons.download_done_rounded,
+          title: 'Saved',
+          status: ExportStepStatus.done,
+        ),
       ],
       ExportFailure(:final reason) => _failureSteps(reason),
     };
   }
 
-  List<({IconData icon, String title, _StepStatus status})> _failureSteps(
+  List<({IconData icon, String title, ExportStepStatus status})> _failureSteps(
     String reason,
   ) {
-    final isCsvFailure =
-        reason.contains('CSV') || reason.contains('Downloads');
+    final isCsvFailure = reason.contains('CSV') || reason.contains('Downloads');
     return [
       (
         icon: Icons.fingerprint_rounded,
         title: 'Verify identity',
-        status: isCsvFailure ? _StepStatus.done : _StepStatus.error,
+        status: isCsvFailure ? ExportStepStatus.done : ExportStepStatus.error,
       ),
       (
         icon: Icons.table_chart_outlined,
         title: 'Create CSV',
-        status: isCsvFailure ? _StepStatus.error : _StepStatus.pending,
+        status: isCsvFailure
+            ? ExportStepStatus.error
+            : ExportStepStatus.pending,
       ),
       const (
         icon: Icons.download_done_rounded,
         title: 'Saved',
-        status: _StepStatus.pending,
+        status: ExportStepStatus.pending,
       ),
     ];
-  }
-}
-
-class _StepRow extends StatelessWidget {
-  const _StepRow({
-    required this.icon,
-    required this.title,
-    required this.status,
-  });
-
-  final IconData icon;
-  final String title;
-  final _StepStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final disableAnim = MediaQuery.disableAnimationsOf(context);
-
-    final accent = switch (status) {
-      _StepStatus.pending => colors.onSurfaceVariant,
-      _StepStatus.active => colors.primary,
-      _StepStatus.done => AppColors.success,
-      _StepStatus.error => AppColors.error,
-    };
-    final bg = status == _StepStatus.pending
-        ? colors.surfaceContainerHighest
-        : accent.withValues(alpha: 0.14);
-
-    return Row(
-      children: [
-        AnimatedContainer(
-          duration: disableAnim ? Duration.zero : const Duration(milliseconds: 220),
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-          child: switch (status) {
-            _StepStatus.active => Padding(
-              padding: const EdgeInsets.all(6),
-              child: CircularProgressIndicator(strokeWidth: 2, color: accent),
-            ),
-            _StepStatus.done => Icon(Icons.check_rounded, size: 16, color: accent),
-            _StepStatus.error => Icon(Icons.close_rounded, size: 16, color: accent),
-            _StepStatus.pending => Icon(icon, size: 15, color: accent),
-          },
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            title,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: status == _StepStatus.pending
-                  ? FontWeight.w500
-                  : FontWeight.w600,
-              color: status == _StepStatus.pending
-                  ? colors.onSurfaceVariant
-                  : colors.onSurface,
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }

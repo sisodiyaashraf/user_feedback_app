@@ -11,7 +11,9 @@ void main() {
         tickDuration: const Duration(milliseconds: 20),
       );
       final redirects = <ThankYouState>[];
-      final sub = bloc.stream.where((s) => s.shouldRedirect).listen(redirects.add);
+      final sub = bloc.stream
+          .where((s) => s.shouldRedirect)
+          .listen(redirects.add);
 
       bloc.add(const ThankYouStarted());
       await Future<void>.delayed(const Duration(milliseconds: 90));
@@ -23,22 +25,25 @@ void main() {
       await bloc.close();
     });
 
-    test('handles pause and resume mid-countdown without double redirect', () async {
-      final bloc = ThankYouBloc(
-        initialSeconds: 3,
-        tickDuration: const Duration(milliseconds: 40),
-      );
+    test(
+      'handles pause and resume mid-countdown without double redirect',
+      () async {
+        final bloc = ThankYouBloc(
+          initialSeconds: 3,
+          tickDuration: const Duration(milliseconds: 40),
+        );
 
-      bloc.add(const ThankYouStarted());
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      bloc.add(const ThankYouAppPaused());
-      await Future<void>.delayed(const Duration(milliseconds: 140));
-      bloc.add(const ThankYouAppResumed());
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+        bloc.add(const ThankYouStarted());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        bloc.add(const ThankYouAppPaused());
+        await Future<void>.delayed(const Duration(milliseconds: 140));
+        bloc.add(const ThankYouAppResumed());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
 
-      expect(bloc.state.shouldRedirect, isTrue);
-      await bloc.close();
-    });
+        expect(bloc.state.shouldRedirect, isTrue);
+        await bloc.close();
+      },
+    );
 
     test('cancels active timer on close without throwing', () async {
       final bloc = ThankYouBloc(

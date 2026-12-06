@@ -10,10 +10,7 @@ enum BiometricAuthStatus {
 }
 
 class BiometricAuthResult extends Equatable {
-  const BiometricAuthResult({
-    required this.status,
-    this.errorMessage,
-  });
+  const BiometricAuthResult({required this.status, this.errorMessage});
 
   const BiometricAuthResult.success()
     : status = BiometricAuthStatus.authenticated,

@@ -37,14 +37,21 @@ class _FakeMediaService extends MediaService {
   bool throwOnPick = false;
 
   @override
-  Future<MediaItem?> pickImage({ImageSource source = ImageSource.gallery}) async {
+  Future<MediaItem?> pickImage({
+    ImageSource source = ImageSource.gallery,
+  }) async {
     if (throwOnPick) throw Exception('Permission denied');
     return nextPicked;
   }
 
   @override
-  Future<MediaItem> saveToPublicDownloads(MediaItem item, {int index = 0}) async =>
-      MediaItem(uri: 'content://downloads/feedback_$index.jpg', type: item.type);
+  Future<MediaItem> saveToPublicDownloads(
+    MediaItem item, {
+    int index = 0,
+  }) async => MediaItem(
+    uri: 'content://downloads/feedback_$index.jpg',
+    type: item.type,
+  );
 }
 
 class _TestRepository implements FeedbackRepository {
@@ -82,7 +89,9 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('ten consecutive submissions all navigate to ThankYouScreen', (tester) async {
+  testWidgets('ten consecutive submissions all navigate to ThankYouScreen', (
+    tester,
+  ) async {
     final repo = _TestRepository();
     final media = _FakeMediaService();
     final formBloc = FeedbackFormBloc(
@@ -131,14 +140,20 @@ void main() {
         ..add(const UserContactChanged('5551234567'))
         ..add(const CategorySelected('UI Bug'))
         ..add(BugTitleChanged('Bug $i'))
-        ..add(const BugDescriptionChanged('Description with enough characters.'))
+        ..add(
+          const BugDescriptionChanged('Description with enough characters.'),
+        )
         ..add(const FeedbackSubmitted());
 
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Thank you!'), findsOneWidget, reason: 'Failed on iteration $i');
+      expect(
+        find.text('Thank you!'),
+        findsOneWidget,
+        reason: 'Failed on iteration $i',
+      );
       expect(find.textContaining('Saved #$i for User $i'), findsOneWidget);
 
       await tester.tap(find.text('Submit another'));
@@ -155,20 +170,25 @@ void main() {
   test('DB failure preserves data and subsequent retry succeeds', () async {
     final repo = _TestRepository()..shouldFail = true;
     final media = _FakeMediaService();
-    final bloc = FeedbackFormBloc(
-      deviceService: _FakeDeviceService(),
-      feedbackRepository: repo,
-      authService: _FakeAuthService(),
-      mediaService: media,
-    )
-      ..add(const UserNameChanged('Alex'))
-      ..add(const UserEmailChanged('alex@example.com'))
-      ..add(const UserContactChanged('5551234567'))
-      ..add(const CategorySelected('Login'))
-      ..add(const BugTitleChanged('Sign-in error'))
-      ..add(const BugDescriptionChanged('Sign-in fails on retry test.'))
-      ..add(const MediaAdded(MediaItem(uri: '/tmp/a.jpg', type: MediaType.image)))
-      ..add(const FeedbackSubmitted());
+    final bloc =
+        FeedbackFormBloc(
+            deviceService: _FakeDeviceService(),
+            feedbackRepository: repo,
+            authService: _FakeAuthService(),
+            mediaService: media,
+          )
+          ..add(const UserNameChanged('Alex'))
+          ..add(const UserEmailChanged('alex@example.com'))
+          ..add(const UserContactChanged('5551234567'))
+          ..add(const CategorySelected('Login'))
+          ..add(const BugTitleChanged('Sign-in error'))
+          ..add(const BugDescriptionChanged('Sign-in fails on retry test.'))
+          ..add(
+            const MediaAdded(
+              MediaItem(uri: '/tmp/a.jpg', type: MediaType.image),
+            ),
+          )
+          ..add(const FeedbackSubmitted());
 
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(bloc.state.submissionStatus, isA<SubmissionFailure>());
@@ -185,26 +205,29 @@ void main() {
     await bloc.close();
   });
 
-  test('handles media picker cancel and permission failure gracefully', () async {
-    final repo = _TestRepository();
-    final media = _FakeMediaService();
-    final bloc = FeedbackFormBloc(
-      deviceService: _FakeDeviceService(),
-      feedbackRepository: repo,
-      authService: _FakeAuthService(),
-      mediaService: media,
-    );
+  test(
+    'handles media picker cancel and permission failure gracefully',
+    () async {
+      final repo = _TestRepository();
+      final media = _FakeMediaService();
+      final bloc = FeedbackFormBloc(
+        deviceService: _FakeDeviceService(),
+        feedbackRepository: repo,
+        authService: _FakeAuthService(),
+        mediaService: media,
+      );
 
-    media.nextPicked = null;
-    bloc.add(const MediaPickRequested(MediaPickKind.galleryImage));
-    await Future<void>.delayed(Duration.zero);
-    expect(bloc.state.mediaItems, isEmpty);
-    expect(bloc.state.mediaPickError, isNull);
+      media.nextPicked = null;
+      bloc.add(const MediaPickRequested(MediaPickKind.galleryImage));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.mediaItems, isEmpty);
+      expect(bloc.state.mediaPickError, isNull);
 
-    media.throwOnPick = true;
-    bloc.add(const MediaPickRequested(MediaPickKind.cameraImage));
-    await Future<void>.delayed(Duration.zero);
-    expect(bloc.state.mediaPickError, isNotNull);
-    await bloc.close();
-  });
+      media.throwOnPick = true;
+      bloc.add(const MediaPickRequested(MediaPickKind.cameraImage));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.mediaPickError, isNotNull);
+      await bloc.close();
+    },
+  );
 }

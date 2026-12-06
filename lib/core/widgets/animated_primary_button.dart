@@ -35,7 +35,9 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton> {
       onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
       child: AnimatedScale(
         scale: _pressed && enabled ? 0.97 : 1.0,
-        duration: disableAnim ? Duration.zero : const Duration(milliseconds: 110),
+        duration: disableAnim
+            ? Duration.zero
+            : const Duration(milliseconds: 110),
         curve: Curves.easeOut,
         child: SizedBox(
           width: double.infinity,

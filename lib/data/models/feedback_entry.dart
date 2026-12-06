@@ -91,7 +91,16 @@ class FeedbackEntry extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, ownerEmail, userName, userEmail, userContact, category,
-    bugTitle, description, deviceModel, mediaPaths, createdAt,
+    id,
+    ownerEmail,
+    userName,
+    userEmail,
+    userContact,
+    category,
+    bugTitle,
+    description,
+    deviceModel,
+    mediaPaths,
+    createdAt,
   ];
 }

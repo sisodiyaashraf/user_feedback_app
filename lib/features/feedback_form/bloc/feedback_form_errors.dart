@@ -43,6 +43,11 @@ final class FeedbackFormErrors extends Equatable {
 
   @override
   List<Object?> get props => [
-    name, email, contact, category, bugTitle, description,
+    name,
+    email,
+    contact,
+    category,
+    bugTitle,
+    description,
   ];
 }

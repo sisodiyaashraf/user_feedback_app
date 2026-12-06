@@ -44,7 +44,8 @@ class _FakeFeedbackRepository implements FeedbackRepository {
   Future<FeedbackEntry?> getFeedbackById(int id) async => null;
 
   @override
-  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async => const [];
+  Future<List<FeedbackEntry>> getAllFeedback(String ownerEmail) async =>
+      const [];
 
   @override
   Future<int> insertFeedback(
@@ -84,14 +85,17 @@ void main() {
         providers: [
           BlocProvider(create: (_) => AuthBloc(authService: authService)),
           BlocProvider(
-            create: (_) => FeedbackFormBloc(
-              deviceService: _FakeDeviceService(),
-              feedbackRepository: repo,
-              authService: authService,
-              mediaService: MediaService(),
-            )..add(const MediaAdded(
-                MediaItem(uri: 'content://media/1', type: MediaType.image),
-              )),
+            create: (_) =>
+                FeedbackFormBloc(
+                  deviceService: _FakeDeviceService(),
+                  feedbackRepository: repo,
+                  authService: authService,
+                  mediaService: MediaService(),
+                )..add(
+                  const MediaAdded(
+                    MediaItem(uri: 'content://media/1', type: MediaType.image),
+                  ),
+                ),
           ),
           BlocProvider(
             create: (_) => ExportBloc(

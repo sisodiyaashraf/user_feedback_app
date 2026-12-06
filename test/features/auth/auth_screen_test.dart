@@ -72,13 +72,48 @@ void main() {
   }
 
   final matrix = <({String name, Size size, ThemeMode mode, TextScaler scale})>[
-    (name: 'phone_360x640', size: const Size(360, 640), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'phone_411x891', size: const Size(411, 891), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'tablet_800x1280', size: const Size(800, 1280), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'landscape_640x360', size: const Size(640, 360), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'landscape_1280x800', size: const Size(1280, 800), mode: ThemeMode.light, scale: TextScaler.noScaling),
-    (name: 'dark_411x891', size: const Size(411, 891), mode: ThemeMode.dark, scale: TextScaler.noScaling),
-    (name: 'scale_1_3_360x640', size: const Size(360, 640), mode: ThemeMode.light, scale: const TextScaler.linear(1.3)),
+    (
+      name: 'phone_360x640',
+      size: const Size(360, 640),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'phone_411x891',
+      size: const Size(411, 891),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'tablet_800x1280',
+      size: const Size(800, 1280),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'landscape_640x360',
+      size: const Size(640, 360),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'landscape_1280x800',
+      size: const Size(1280, 800),
+      mode: ThemeMode.light,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'dark_411x891',
+      size: const Size(411, 891),
+      mode: ThemeMode.dark,
+      scale: TextScaler.noScaling,
+    ),
+    (
+      name: 'scale_1_3_360x640',
+      size: const Size(360, 640),
+      mode: ThemeMode.light,
+      scale: const TextScaler.linear(1.3),
+    ),
   ];
 
   for (final c in matrix) {
@@ -107,41 +142,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tapping button dispatches sign-in once and disables while loading', (tester) async {
-    final completer = Completer<User?>();
-    final service = _FakeAuthService(onSignIn: () => completer.future);
+  testWidgets(
+    'tapping button dispatches sign-in once and disables while loading',
+    (tester) async {
+      final completer = Completer<User?>();
+      final service = _FakeAuthService(onSignIn: () => completer.future);
 
-    await pumpLogin(tester, size: const Size(411, 891), authService: service);
+      await pumpLogin(tester, size: const Size(411, 891), authService: service);
 
-    await tester.tap(find.byType(GoogleSignInButton));
-    await tester.pump();
-    expect(service.signInCalls, 1);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(find.byType(GoogleSignInButton));
+      await tester.pump();
+      expect(service.signInCalls, 1);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    await tester.tap(find.byType(GoogleSignInButton));
-    await tester.pump();
-    expect(service.signInCalls, 1);
+      await tester.tap(find.byType(GoogleSignInButton));
+      await tester.pump();
+      expect(service.signInCalls, 1);
 
-    completer.complete(null);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.byType(LoginErrorBanner), findsOneWidget);
-  });
+      completer.complete(null);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.byType(LoginErrorBanner), findsOneWidget);
+    },
+  );
 
-  testWidgets('AuthFailure shows inline error banner and auto-dismisses after 4s', (tester) async {
-    final service = _FakeAuthService(
-      onSignIn: () async => throw AuthException('Google sign-in failed'),
-    );
+  testWidgets(
+    'AuthFailure shows inline error banner and auto-dismisses after 4s',
+    (tester) async {
+      final service = _FakeAuthService(
+        onSignIn: () async => throw AuthException('Google sign-in failed'),
+      );
 
-    await pumpLogin(tester, size: const Size(411, 891), authService: service);
+      await pumpLogin(tester, size: const Size(411, 891), authService: service);
 
-    await tester.tap(find.byType(GoogleSignInButton));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Google sign-in failed'), findsOneWidget);
+      await tester.tap(find.byType(GoogleSignInButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Google sign-in failed'), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Google sign-in failed'), findsNothing);
-  });
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Google sign-in failed'), findsNothing);
+    },
+  );
 }

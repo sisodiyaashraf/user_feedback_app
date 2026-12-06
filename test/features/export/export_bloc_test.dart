@@ -194,37 +194,40 @@ void main() {
       expect(mediaStoreChannel.saveCalls, 1);
     });
 
-    test('emits ExportFailure when biometrics are not supported on device', () async {
-      await repository.insertFeedback(
-        FeedbackEntry(
-          ownerEmail: 'owner@example.com',
-          userName: 'Alex',
-          userEmail: 'alex@example.com',
-          userContact: '5550101',
-          bugTitle: 'Audio issue',
-          description: 'No sound on playback',
-          deviceModel: 'Pixel 8 (Android 14)',
-          createdAt: DateTime(2026, 12, 5, 10, 0),
-        ),
-      );
-      biometricService.nextResult = const BiometricAuthResult(
-        status: BiometricAuthStatus.notSupported,
-        errorMessage: 'Biometric or device credential unlock is unavailable.',
-      );
-
-      final expectation = expectLater(
-        bloc.stream,
-        emitsInOrder([
-          const ExportAuthenticating(),
-          const ExportFailure(
-            'Biometric or device credential unlock is unavailable.',
+    test(
+      'emits ExportFailure when biometrics are not supported on device',
+      () async {
+        await repository.insertFeedback(
+          FeedbackEntry(
+            ownerEmail: 'owner@example.com',
+            userName: 'Alex',
+            userEmail: 'alex@example.com',
+            userContact: '5550101',
+            bugTitle: 'Audio issue',
+            description: 'No sound on playback',
+            deviceModel: 'Pixel 8 (Android 14)',
+            createdAt: DateTime(2026, 12, 5, 10, 0),
           ),
-        ]),
-      );
+        );
+        biometricService.nextResult = const BiometricAuthResult(
+          status: BiometricAuthStatus.notSupported,
+          errorMessage: 'Biometric or device credential unlock is unavailable.',
+        );
 
-      bloc.add(const ExportRequested());
-      await expectation;
-      expect(mediaStoreChannel.saveCalls, 0);
-    });
+        final expectation = expectLater(
+          bloc.stream,
+          emitsInOrder([
+            const ExportAuthenticating(),
+            const ExportFailure(
+              'Biometric or device credential unlock is unavailable.',
+            ),
+          ]),
+        );
+
+        bloc.add(const ExportRequested());
+        await expectation;
+        expect(mediaStoreChannel.saveCalls, 0);
+      },
+    );
   });
 }

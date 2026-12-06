@@ -48,5 +48,7 @@ app.*.map.json
 android/app/google-services.json
 lib/firebase_options.dart
 android/key.properties
+android/local.properties
+local.properties
 *.jks
 *.keystore

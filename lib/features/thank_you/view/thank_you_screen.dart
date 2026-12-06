@@ -92,7 +92,8 @@ class _ThankYouScreenState extends State<ThankYouScreen>
       },
       child: Scaffold(
         body: BlocConsumer<ThankYouBloc, ThankYouState>(
-          listenWhen: (prev, curr) => !prev.shouldRedirect && curr.shouldRedirect,
+          listenWhen: (prev, curr) =>
+              !prev.shouldRedirect && curr.shouldRedirect,
           listener: (context, state) {
             if (!context.mounted) return;
             AppLogger.nav('-> ${RouteNames.userDetails} (thank-you complete)');
@@ -110,7 +111,10 @@ class _ThankYouScreenState extends State<ThankYouScreen>
                       children: [
                         const AnimatedCheckmark(),
                         const SizedBox(height: AppSpacing.md),
-                        Text('Thank you!', style: theme.textTheme.headlineMedium)
+                        Text(
+                              'Thank you!',
+                              style: theme.textTheme.headlineMedium,
+                            )
                             .animate(target: disableAnim ? 0 : 1)
                             .fadeIn(delay: 60.ms, duration: 280.ms),
                         const SizedBox(height: AppSpacing.xxs),
@@ -123,7 +127,10 @@ class _ThankYouScreenState extends State<ThankYouScreen>
                         ),
                         if (summary != null) ...[
                           const SizedBox(height: AppSpacing.md),
-                          ThankYouSummaryCard(summary: summary, timeLabel: timeLabel),
+                          ThankYouSummaryCard(
+                            summary: summary,
+                            timeLabel: timeLabel,
+                          ),
                         ],
                         const SizedBox(height: AppSpacing.lg),
                         ThankYouCountdown(
@@ -132,9 +139,9 @@ class _ThankYouScreenState extends State<ThankYouScreen>
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         TextButton(
-                          onPressed: () => context
-                              .read<ThankYouBloc>()
-                              .add(const ThankYouRedirectRequested()),
+                          onPressed: () => context.read<ThankYouBloc>().add(
+                            const ThankYouRedirectRequested(),
+                          ),
                           child: const Text('Submit another'),
                         ),
                       ],

@@ -12,14 +12,20 @@ import '../../../data/services/media_service.dart';
 import 'feedback_form_event.dart';
 import 'feedback_form_state.dart';
 
-Future<MediaItem?> pickMediaByKind(MediaService mediaService, MediaPickKind kind) {
+Future<MediaItem?> pickMediaByKind(
+  MediaService mediaService,
+  MediaPickKind kind,
+) {
   return switch (kind) {
-    MediaPickKind.galleryImage =>
-      mediaService.pickImage(source: ImageSource.gallery),
-    MediaPickKind.cameraImage =>
-      mediaService.pickImage(source: ImageSource.camera),
-    MediaPickKind.galleryVideo =>
-      mediaService.pickVideo(source: ImageSource.gallery),
+    MediaPickKind.galleryImage => mediaService.pickImage(
+      source: ImageSource.gallery,
+    ),
+    MediaPickKind.cameraImage => mediaService.pickImage(
+      source: ImageSource.camera,
+    ),
+    MediaPickKind.galleryVideo => mediaService.pickVideo(
+      source: ImageSource.gallery,
+    ),
   };
 }
 
@@ -50,6 +56,56 @@ class FeedbackSaveResult {
   final int entriesToday;
 }
 
+Future<FeedbackFormState> runFeedbackSubmission({
+  required FeedbackFormState state,
+  required int attemptNumber,
+  required MediaService mediaService,
+  required DeviceService deviceService,
+  required AuthService authService,
+  required FeedbackRepository feedbackRepository,
+}) async {
+  try {
+    final result = await persistFeedbackForm(
+      state: state,
+      mediaService: mediaService,
+      deviceService: deviceService,
+      authService: authService,
+      feedbackRepository: feedbackRepository,
+    );
+    return state.copyWith(
+      attemptCount: attemptNumber,
+      mediaItems: result.savedMedia,
+      entriesToday: result.entriesToday,
+      submissionStatus: SubmissionSuccess(
+        submissionId: result.id,
+        attemptNumber: attemptNumber,
+        summary: result.summary,
+      ),
+    );
+  } on AppFailure catch (failure) {
+    AppLogger.form('FeedbackSubmitted failure code=${failure.code}');
+    return state.copyWith(
+      attemptCount: attemptNumber,
+      submissionStatus: SubmissionFailure(
+        failure: failure,
+        attemptNumber: attemptNumber,
+      ),
+    );
+  } catch (_) {
+    const failure = AppFailure(
+      'Could not save feedback. Tap Retry to try again.',
+    );
+    AppLogger.form('FeedbackSubmitted failure code=unexpected');
+    return state.copyWith(
+      attemptCount: attemptNumber,
+      submissionStatus: SubmissionFailure(
+        failure: failure,
+        attemptNumber: attemptNumber,
+      ),
+    );
+  }
+}
+
 Future<FeedbackSaveResult> persistFeedbackForm({
   required FeedbackFormState state,
   required MediaService mediaService,
@@ -59,12 +115,17 @@ Future<FeedbackSaveResult> persistFeedbackForm({
 }) async {
   final ownerEmail = authService.currentUserEmail;
   if (ownerEmail == null || ownerEmail.isEmpty) {
-    throw const AppFailure('Device owner must be signed in to submit feedback.', code: 'unauthenticated');
+    throw const AppFailure(
+      'Device owner must be signed in to submit feedback.',
+      code: 'unauthenticated',
+    );
   }
 
   final savedMedia = <MediaItem>[];
   for (var i = 0; i < state.mediaItems.length; i++) {
-    savedMedia.add(await mediaService.saveToPublicDownloads(state.mediaItems[i], index: i));
+    savedMedia.add(
+      await mediaService.saveToPublicDownloads(state.mediaItems[i], index: i),
+    );
   }
 
   final device = state.deviceModel.isNotEmpty
@@ -84,7 +145,10 @@ Future<FeedbackSaveResult> persistFeedbackForm({
     createdAt: DateTime.now(),
   );
 
-  final id = await feedbackRepository.insertFeedback(entry, mediaItems: savedMedia);
+  final id = await feedbackRepository.insertFeedback(
+    entry,
+    mediaItems: savedMedia,
+  );
   final verified = await feedbackRepository.getFeedbackById(id);
   final verifiedMediaCount = verified?.mediaPaths.length ?? 0;
   final matches = verified != null && verifiedMediaCount == savedMedia.length;
