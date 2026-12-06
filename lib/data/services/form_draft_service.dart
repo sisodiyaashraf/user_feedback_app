@@ -4,10 +4,13 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/constants/route_names.dart';
 import '../models/media_item.dart';
 
 class FormDraftData {
   const FormDraftData({
+    this.ownerEmail = '',
+    this.currentRoute = RouteNames.userDetails,
     this.userName = '',
     this.userEmail = '',
     this.userContact = '',
@@ -20,6 +23,8 @@ class FormDraftData {
     this.mediaItems = const [],
   });
 
+  final String ownerEmail;
+  final String currentRoute;
   final String userName;
   final String userEmail;
   final String userContact;
@@ -30,6 +35,17 @@ class FormDraftData {
   final String bugTitle;
   final String description;
   final List<MediaItem> mediaItems;
+
+  static const Set<String> restorableRoutes = {
+    RouteNames.userDetails,
+    RouteNames.bugDescription,
+    RouteNames.media,
+  };
+
+  static String sanitizeRoute(String? route) {
+    if (route != null && restorableRoutes.contains(route)) return route;
+    return RouteNames.userDetails;
+  }
 
   bool get isEmpty =>
       userName.isEmpty &&
@@ -42,7 +58,11 @@ class FormDraftData {
       description.isEmpty &&
       mediaItems.isEmpty;
 
+  Set<String> get activeMediaPaths => mediaItems.map((m) => m.uri).toSet();
+
   Map<String, dynamic> toJson() => {
+    'ownerEmail': ownerEmail,
+    'currentRoute': sanitizeRoute(currentRoute),
     'userName': userName,
     'userEmail': userEmail,
     'userContact': userContact,
@@ -75,6 +95,8 @@ class FormDraftData {
       ));
     }
     return FormDraftData(
+      ownerEmail: json['ownerEmail'] as String? ?? '',
+      currentRoute: sanitizeRoute(json['currentRoute'] as String?),
       userName: json['userName'] as String? ?? '',
       userEmail: json['userEmail'] as String? ?? '',
       userContact: json['userContact'] as String? ?? '',
@@ -116,6 +138,16 @@ class FormDraftService {
     } catch (_) {
       return null;
     }
+  }
+
+  Future<FormDraftData?> loadDraftForOwner(String? ownerEmail) async {
+    if (ownerEmail == null || ownerEmail.isEmpty) return null;
+    final draft = await loadDraft();
+    if (draft == null) return null;
+    if (draft.ownerEmail.isNotEmpty && draft.ownerEmail != ownerEmail) {
+      return null;
+    }
+    return draft;
   }
 
   Future<void> saveDraft(FormDraftData draft) async {

@@ -20,6 +20,7 @@ import '../../feedback_form/bloc/feedback_form_state.dart';
 import '../widgets/media_count_ring.dart';
 import '../widgets/media_picker_actions.dart';
 import '../widgets/media_preview_grid.dart';
+import '../widgets/media_resume_watcher.dart';
 
 class MediaCollectionScreen extends StatelessWidget {
   const MediaCollectionScreen({super.key});
@@ -29,17 +30,17 @@ class MediaCollectionScreen extends StatelessWidget {
     final disableAnim = MediaQuery.disableAnimationsOf(context);
     final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
-    return BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
+    return MediaResumeWatcher(
+      child: BlocConsumer<FeedbackFormBloc, FeedbackFormState>(
       listenWhen: (prev, curr) =>
           (prev.submissionStatus != curr.submissionStatus &&
               (curr.submissionStatus is SubmissionSuccess ||
                   curr.submissionStatus is SubmissionFailure)) ||
-          (prev.mediaPickError != curr.mediaPickError &&
-              curr.mediaPickError != null),
+          (prev.mediaPickError != curr.mediaPickError && curr.mediaPickError != null) ||
+          (prev.recoveredMediaTick != curr.recoveredMediaTick &&
+              curr.recoveredMediaMessage != null),
       listener: (context, state) {
-        if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
-          return;
-        }
+        if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
         final status = state.submissionStatus;
         if (status is SubmissionSuccess) {
           HapticFeedback.mediumImpact();
@@ -49,31 +50,26 @@ class MediaCollectionScreen extends StatelessWidget {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.mediaPickError!)));
+        } else if (state.recoveredMediaMessage != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.recoveredMediaMessage!)));
         }
       },
       builder: (context, state) {
         final bloc = context.read<FeedbackFormBloc>();
         final status = state.submissionStatus;
         final isSubmitting = status is SubmissionInProgress;
-        final progressLabel = status is SubmissionInProgress
-            ? status.progressLabel
-            : null;
-        final progressValue = status is SubmissionInProgress
-            ? status.progressValue
-            : null;
-        final failureMsg = status is SubmissionFailure
-            ? status.failure.message
-            : null;
+        final progressLabel = status is SubmissionInProgress ? status.progressLabel : null;
+        final progressValue = status is SubmissionInProgress ? status.progressValue : null;
+        final failureMsg = status is SubmissionFailure ? status.failure.message : null;
 
         final card = AppSurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DashedUploadCard(
-                enabled:
-                    state.canAddMoreMedia &&
-                    !state.isPickingMedia &&
-                    !isSubmitting,
+                enabled: state.canAddMoreMedia && !state.isPickingMedia && !isSubmitting,
                 atMaxLimit: !state.canAddMoreMedia,
                 isBusy: state.isPickingMedia,
                 onPick: (kind) => bloc.add(MediaPickRequested(kind)),
@@ -88,9 +84,7 @@ class MediaCollectionScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 InlineErrorBanner(
                   message: failureMsg,
-                  onRetry: isSubmitting
-                      ? null
-                      : () => bloc.add(const FeedbackSubmitted()),
+                  onRetry: isSubmitting ? null : () => bloc.add(const FeedbackSubmitted()),
                 ),
               ],
             ],
@@ -102,9 +96,7 @@ class MediaCollectionScreen extends StatelessWidget {
           child: Scaffold(
             resizeToAvoidBottomInset: true,
             appBar: AppBar(
-              leading: !isSubmitting && Navigator.of(context).canPop()
-                  ? const AppBackButton()
-                  : null,
+              leading: !isSubmitting && Navigator.of(context).canPop() ? const AppBackButton() : null,
               title: const Text('Attach Media'),
               bottom: const StepProgressBar(currentStep: 3, totalSteps: 3),
             ),
@@ -121,8 +113,7 @@ class MediaCollectionScreen extends StatelessWidget {
                         children: [
                           AppScreenHeader(
                             title: 'Add screenshots or video',
-                            subtitle:
-                                'Saved privately to your Downloads/UserFeedback folder.',
+                            subtitle: 'Saved privately to your Downloads/UserFeedback folder.',
                             trailing: MediaCountRing(
                               count: state.mediaItems.length,
                               maxCount: FeedbackFormState.maxMediaCount,
@@ -132,10 +123,7 @@ class MediaCollectionScreen extends StatelessWidget {
                           if (disableAnim)
                             card
                           else
-                            card
-                                .animate()
-                                .fadeIn(delay: 120.ms, duration: 280.ms)
-                                .slideY(begin: 0.06, end: 0),
+                            card.animate().fadeIn(delay: 120.ms, duration: 280.ms).slideY(begin: 0.06, end: 0),
                         ],
                       ),
                     ),
@@ -150,10 +138,7 @@ class MediaCollectionScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (isSubmitting && progressLabel != null) ...[
-                          MediaSubmitProgress(
-                            label: progressLabel,
-                            progress: progressValue,
-                          ),
+                          MediaSubmitProgress(label: progressLabel, progress: progressValue),
                           const SizedBox(height: AppSpacing.sm),
                         ],
                         AnimatedPrimaryButton(
@@ -171,6 +156,7 @@ class MediaCollectionScreen extends StatelessWidget {
           ),
         );
       },
+    ),
     );
   }
 }

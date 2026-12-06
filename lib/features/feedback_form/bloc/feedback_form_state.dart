@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/constants/route_names.dart';
 import '../../../data/models/media_item.dart';
 import 'feedback_form_errors.dart';
 import 'submission_status.dart';
@@ -8,6 +9,7 @@ export 'submission_status.dart';
 
 final class FeedbackFormState extends Equatable {
   const FeedbackFormState({
+    this.currentRoute = RouteNames.userDetails,
     this.userName = '',
     this.userEmail = '',
     this.userContact = '',
@@ -23,6 +25,8 @@ final class FeedbackFormState extends Equatable {
     this.errors = const FeedbackFormErrors(),
     this.userDetailsValidTick = 0,
     this.bugDescriptionValidTick = 0,
+    this.recoveredMediaTick = 0,
+    this.recoveredMediaMessage,
     this.mediaPickError,
     this.isPickingMedia = false,
     this.attemptCount = 0,
@@ -31,13 +35,10 @@ final class FeedbackFormState extends Equatable {
 
   static const int maxMediaCount = 5;
   static const List<String> categories = [
-    'UI Bug',
-    'Crash',
-    'Performance',
-    'Login',
-    'Other',
+    'UI Bug', 'Crash', 'Performance', 'Login', 'Other',
   ];
 
+  final String currentRoute;
   final String userName;
   final String userEmail;
   final String userContact;
@@ -53,6 +54,8 @@ final class FeedbackFormState extends Equatable {
   final FeedbackFormErrors errors;
   final int userDetailsValidTick;
   final int bugDescriptionValidTick;
+  final int recoveredMediaTick;
+  final String? recoveredMediaMessage;
   final String? mediaPickError;
   final bool isPickingMedia;
   final int attemptCount;
@@ -61,6 +64,7 @@ final class FeedbackFormState extends Equatable {
   bool get canAddMoreMedia => mediaItems.length < maxMediaCount;
 
   FeedbackFormState copyWith({
+    String? currentRoute,
     String? userName,
     String? userEmail,
     String? userContact,
@@ -76,6 +80,8 @@ final class FeedbackFormState extends Equatable {
     FeedbackFormErrors? errors,
     int? userDetailsValidTick,
     int? bugDescriptionValidTick,
+    int? recoveredMediaTick,
+    String? recoveredMediaMessage,
     String? mediaPickError,
     bool clearMediaPickError = false,
     bool? isPickingMedia,
@@ -83,6 +89,7 @@ final class FeedbackFormState extends Equatable {
     SubmissionStatus? submissionStatus,
   }) {
     return FeedbackFormState(
+      currentRoute: currentRoute ?? this.currentRoute,
       userName: userName ?? this.userName,
       userEmail: userEmail ?? this.userEmail,
       userContact: userContact ?? this.userContact,
@@ -97,11 +104,10 @@ final class FeedbackFormState extends Equatable {
       mediaItems: List<MediaItem>.unmodifiable(mediaItems ?? this.mediaItems),
       errors: errors ?? this.errors,
       userDetailsValidTick: userDetailsValidTick ?? this.userDetailsValidTick,
-      bugDescriptionValidTick:
-          bugDescriptionValidTick ?? this.bugDescriptionValidTick,
-      mediaPickError: clearMediaPickError
-          ? null
-          : (mediaPickError ?? this.mediaPickError),
+      bugDescriptionValidTick: bugDescriptionValidTick ?? this.bugDescriptionValidTick,
+      recoveredMediaTick: recoveredMediaTick ?? this.recoveredMediaTick,
+      recoveredMediaMessage: recoveredMediaMessage ?? this.recoveredMediaMessage,
+      mediaPickError: clearMediaPickError ? null : (mediaPickError ?? this.mediaPickError),
       isPickingMedia: isPickingMedia ?? this.isPickingMedia,
       attemptCount: attemptCount ?? this.attemptCount,
       submissionStatus: submissionStatus ?? this.submissionStatus,
@@ -110,24 +116,10 @@ final class FeedbackFormState extends Equatable {
 
   @override
   List<Object?> get props => [
-    userName,
-    userEmail,
-    userContact,
-    countryIso,
-    dialCode,
-    phoneNumber,
-    category,
-    bugTitle,
-    description,
-    deviceModel,
-    entriesToday,
-    mediaItems,
-    errors,
-    userDetailsValidTick,
-    bugDescriptionValidTick,
-    mediaPickError,
-    isPickingMedia,
-    attemptCount,
-    submissionStatus,
+    currentRoute, userName, userEmail, userContact, countryIso, dialCode,
+    phoneNumber, category, bugTitle, description, deviceModel, entriesToday,
+    mediaItems, errors, userDetailsValidTick, bugDescriptionValidTick,
+    recoveredMediaTick, recoveredMediaMessage, mediaPickError,
+    isPickingMedia, attemptCount, submissionStatus,
   ];
 }

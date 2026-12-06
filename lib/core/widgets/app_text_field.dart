@@ -24,7 +24,7 @@ class AppTextField extends StatefulWidget {
     this.minLines,
     this.maxLines = 1,
     this.alignLabelWithHint = false,
-    this.scrollPadding = const EdgeInsets.fromLTRB(20, 20, 20, 160),
+    this.scrollPadding = const EdgeInsets.fromLTRB(20, 20, 20, 32),
     this.onChanged,
     this.onSubmitted,
   });
@@ -58,7 +58,7 @@ class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver
   FocusNode? _ownedFocus;
   bool _hasFocus = false;
   bool _hasText = false;
-  int _lastLength = 0;
+  double _lastBottomInset = 0;
 
   FocusNode get _focus => widget.focusNode ?? (_ownedFocus ??= FocusNode());
 
@@ -68,7 +68,6 @@ class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     _hasFocus = _focus.hasFocus;
     _hasText = widget.controller.text.isNotEmpty;
-    _lastLength = widget.controller.text.length;
     _focus.addListener(_onFocusChanged);
     widget.controller.addListener(_onTextChanged);
   }
@@ -83,7 +82,13 @@ class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver
   }
 
   @override
-  void didChangeMetrics() => _ensureFieldVisible();
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final inset = View.of(context).viewInsets.bottom;
+    final grew = inset > _lastBottomInset;
+    _lastBottomInset = inset;
+    if (grew && _focus.hasFocus) _ensureFieldVisible();
+  }
 
   void _ensureFieldVisible() {
     if (!mounted || !_focus.hasFocus) return;
@@ -92,6 +97,7 @@ class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver
       Scrollable.ensureVisible(
         context,
         alignment: 1.0,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 180),
@@ -108,11 +114,8 @@ class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver
 
   void _onTextChanged() {
     if (!mounted) return;
-    final len = widget.controller.text.length;
-    final nonEmpty = len > 0;
+    final nonEmpty = widget.controller.text.isNotEmpty;
     if (_hasText != nonEmpty) setState(() => _hasText = nonEmpty);
-    if (_focus.hasFocus && len != _lastLength) _ensureFieldVisible();
-    _lastLength = len;
   }
 
   @override
@@ -143,11 +146,7 @@ class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver
         helperMaxLines: 2,
         alignLabelWithHint: widget.alignLabelWithHint,
         prefixIcon: (widget.prefixIcon != null || widget.prefixChipText != null)
-            ? AppFieldPrefix(
-                icon: widget.prefixIcon,
-                chipText: widget.prefixChipText,
-                iconColor: iconColor,
-              )
+            ? AppFieldPrefix(icon: widget.prefixIcon, chipText: widget.prefixChipText, iconColor: iconColor)
             : null,
         suffixIcon: (_hasText || widget.isValid)
             ? AppFieldSuffix(
@@ -169,10 +168,7 @@ class _AppTextFieldState extends State<AppTextField> with WidgetsBindingObserver
 
   Widget? _buildError(ThemeData theme, Color errorColor, bool disableAnim) {
     if (widget.errorText == null) return null;
-    final text = Text(
-      widget.errorText!,
-      style: theme.textTheme.labelMedium?.copyWith(color: errorColor),
-    );
+    final text = Text(widget.errorText!, style: theme.textTheme.labelMedium?.copyWith(color: errorColor));
     if (disableAnim) return text;
     return text.animate(key: ValueKey(widget.errorText)).fadeIn(duration: 200.ms).slideY(begin: -0.15, end: 0);
   }

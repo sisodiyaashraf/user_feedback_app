@@ -108,3 +108,17 @@ final class FeedbackSubmitted extends FeedbackFormEvent {
 final class FeedbackFormReset extends FeedbackFormEvent {
   const FeedbackFormReset();
 }
+
+final class FormRouteChanged extends FeedbackFormEvent {
+  const FormRouteChanged(this.route);
+  final String route;
+  @override
+  List<Object?> get props => [route];
+}
+
+final class MediaLostDataChecked extends FeedbackFormEvent {
+  const MediaLostDataChecked({this.clearStalePicking = false});
+  final bool clearStalePicking;
+  @override
+  List<Object?> get props => [clearStalePicking];
+}

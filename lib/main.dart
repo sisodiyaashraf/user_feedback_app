@@ -9,9 +9,12 @@ import 'app.dart';
 import 'core/di/service_locator.dart';
 import 'core/utils/app_bloc_observer.dart';
 import 'core/utils/env_diagnostics.dart';
+import 'data/services/auth_service.dart';
 import 'data/services/biometric_service.dart';
 import 'data/services/device_service.dart';
+import 'data/services/form_draft_service.dart';
 import 'data/services/media_store_channel.dart';
+import 'data/services/pending_media_storage.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -19,6 +22,17 @@ Future<void> main() async {
   _installGlobalErrorHandlers();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await setupServiceLocator();
+  final authService = sl<AuthService>();
+  final restoredDraft = authService.isSignedIn
+      ? await sl<FormDraftService>().loadDraftForOwner(
+          authService.currentUserEmail,
+        )
+      : null;
+  unawaited(
+    sl<PendingMediaStorage>().cleanupOrphanFiles(
+      activeDraftPaths: restoredDraft?.activeMediaPaths ?? const {},
+    ),
+  );
   if (kDebugMode) {
     unawaited(
       logDebugEnvironment(
@@ -29,25 +43,19 @@ Future<void> main() async {
     );
   }
   Bloc.observer = AppBlocObserver();
-  runApp(const UserFeedbackApp());
+  runApp(UserFeedbackApp(initialRestoredRoute: restoredDraft?.currentRoute));
 }
 
 void _installGlobalErrorHandlers() {
   FlutterError.onError = (details) {
-    if (kDebugMode) {
-      FlutterError.presentError(details);
-    }
+    if (kDebugMode) FlutterError.presentError(details);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    if (kDebugMode) {
-      debugPrint('[UNCAUGHT] $error\n$stack');
-    }
+    if (kDebugMode) debugPrint('[UNCAUGHT] $error\n$stack');
     return true;
   };
   ErrorWidget.builder = (details) {
-    if (kDebugMode) {
-      return ErrorWidget(details.exception);
-    }
+    if (kDebugMode) return ErrorWidget(details.exception);
     return const _ReleaseErrorFallback();
   };
 }

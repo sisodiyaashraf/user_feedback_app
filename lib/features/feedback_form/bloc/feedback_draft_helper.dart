@@ -1,9 +1,11 @@
+import '../../../core/constants/route_names.dart';
 import '../../../core/data/country_codes.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../data/repositories/feedback_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/device_service.dart';
 import '../../../data/services/form_draft_service.dart';
+import '../../../data/services/pending_media_storage.dart';
 import 'feedback_form_state.dart';
 import 'feedback_submission_helper.dart';
 
@@ -14,6 +16,7 @@ Future<FeedbackFormState> loadInitialOrResetState({
   required FeedbackRepository feedbackRepository,
   required bool resetFields,
   FormDraftService? draftService,
+  PendingMediaStorage? pendingStorage,
 }) async {
   final model = current.deviceModel.isNotEmpty
       ? current.deviceModel
@@ -25,6 +28,7 @@ Future<FeedbackFormState> loadInitialOrResetState({
   final defaultCountry = detectDefaultCountry();
   if (resetFields) {
     await draftService?.clearDraft();
+    await pendingStorage?.clearAll();
     AppLogger.form('FeedbackFormReset entriesToday=$count');
     return FeedbackFormState(
       deviceModel: model,
@@ -34,10 +38,14 @@ Future<FeedbackFormState> loadInitialOrResetState({
       attemptCount: current.attemptCount,
     );
   }
-  if (draftService != null && _isFormUntouched(current)) {
-    final draft = await draftService.loadDraft();
+  final ownerEmail = authService.currentUserEmail;
+  if (draftService != null &&
+      ownerEmail != null &&
+      ownerEmail.isNotEmpty &&
+      _isFormUntouched(current)) {
+    final draft = await draftService.loadDraftForOwner(ownerEmail);
     if (draft != null) {
-      AppLogger.form('Restored form draft');
+      AppLogger.form('Restored form draft route=${draft.currentRoute}');
       final resolvedIso = draft.countryIso.isNotEmpty
           ? draft.countryIso
           : defaultCountry.iso;
@@ -47,6 +55,7 @@ Future<FeedbackFormState> loadInitialOrResetState({
       return current.copyWith(
         deviceModel: model,
         entriesToday: count,
+        currentRoute: FormDraftData.sanitizeRoute(draft.currentRoute),
         userName: draft.userName,
         userEmail: draft.userEmail,
         userContact: draft.userContact,
@@ -74,11 +83,14 @@ Future<FeedbackFormState> loadInitialOrResetState({
 
 Future<void> saveDraftFromFormState(
   FormDraftService? draftService,
-  FeedbackFormState next,
-) async {
+  FeedbackFormState next, {
+  String? ownerEmail,
+}) async {
   if (draftService == null) return;
   await draftService.saveDraft(
     FormDraftData(
+      ownerEmail: ownerEmail ?? '',
+      currentRoute: FormDraftData.sanitizeRoute(next.currentRoute),
       userName: next.userName,
       userEmail: next.userEmail,
       userContact: next.userContact,
@@ -94,6 +106,7 @@ Future<void> saveDraftFromFormState(
 }
 
 bool _isFormUntouched(FeedbackFormState state) =>
+    state.currentRoute == RouteNames.userDetails &&
     state.userName.isEmpty &&
     state.userEmail.isEmpty &&
     state.userContact.isEmpty &&

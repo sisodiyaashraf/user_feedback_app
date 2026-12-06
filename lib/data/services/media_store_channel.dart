@@ -28,6 +28,17 @@ class PlayServicesStatus {
   final String signedBuildType;
 }
 
+class NativeCameraResult {
+  const NativeCameraResult({
+    this.path,
+    this.canceled = false,
+    this.unsupported = false,
+  });
+  final String? path;
+  final bool canceled;
+  final bool unsupported;
+}
+
 class MediaStoreChannel {
   static const MethodChannel _channel = MethodChannel(
     'com.example.user_feedback_app/media_store',
@@ -140,5 +151,29 @@ class MediaStoreChannel {
         code: error.code,
       ),
     };
+  }
+
+  Future<NativeCameraResult> captureCameraImage() async {
+    try {
+      final result = await _channel.invokeMapMethod<String, dynamic>('captureCameraImage');
+      if (result == null) return const NativeCameraResult(canceled: true);
+      return NativeCameraResult(
+        path: result['path'] as String?,
+        canceled: result['canceled'] as bool? ?? false,
+        unsupported: result['unsupported'] as bool? ?? false,
+      );
+    } on MissingPluginException {
+      return const NativeCameraResult(unsupported: true);
+    }
+  }
+
+  Future<String?> consumeLostCameraCapture() async {
+    try {
+      return await _channel.invokeMethod<String>('consumeLostCameraCapture');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
   }
 }

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models/submission_summary.dart';
 import '../../data/services/auth_service.dart';
+import '../../data/services/form_draft_service.dart';
 import '../../features/auth/view/auth_screen.dart';
 import '../../features/bug_description/view/bug_description_screen.dart';
 import '../../features/export/bloc/export_bloc.dart';
@@ -23,9 +24,18 @@ import '../utils/app_logger.dart';
 import 'page_transitions.dart';
 
 class AppRouter {
-  AppRouter({required AuthService authService}) : _authService = authService;
+  AppRouter({
+    required AuthService authService,
+    String? initialRestoredRoute,
+  }) : _authService = authService,
+       _pendingRestoredRoute = FormDraftData.restorableRoutes.contains(
+         initialRestoredRoute,
+       )
+           ? initialRestoredRoute
+           : null;
 
   final AuthService _authService;
+  String? _pendingRestoredRoute;
 
   late final GoRouterRefreshStream _refreshStream = GoRouterRefreshStream(
     _authService.authStateChanges,
@@ -39,10 +49,17 @@ class AppRouter {
       final isLoginRoute = state.matchedLocation == RouteNames.login;
 
       if (!isSignedIn && !isLoginRoute) {
+        _pendingRestoredRoute = null;
         AppLogger.nav('redirect -> ${RouteNames.login} (unauthenticated)');
         return RouteNames.login;
       }
       if (isSignedIn && isLoginRoute) {
+        final restored = _pendingRestoredRoute;
+        _pendingRestoredRoute = null;
+        if (restored != null && restored != RouteNames.userDetails) {
+          AppLogger.nav('route restored -> $restored');
+          return restored;
+        }
         AppLogger.nav('redirect -> ${RouteNames.userDetails} (authenticated)');
         return RouteNames.userDetails;
       }

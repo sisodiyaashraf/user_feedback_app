@@ -10,6 +10,7 @@ import '../../data/services/export_service.dart';
 import '../../data/services/form_draft_service.dart';
 import '../../data/services/media_service.dart';
 import '../../data/services/media_store_channel.dart';
+import '../../data/services/pending_media_storage.dart';
 import '../../features/auth/bloc/auth_bloc.dart';
 import '../../features/export/bloc/export_bloc.dart';
 import '../../features/feedback_form/bloc/feedback_form_bloc.dart';
@@ -25,8 +26,12 @@ Future<void> setupServiceLocator() async {
     ..registerLazySingleton<FeedbackRepository>(
       () => SqliteFeedbackRepository(databaseService: sl<DatabaseService>()),
     )
+    ..registerLazySingleton<PendingMediaStorage>(PendingMediaStorage.new)
     ..registerLazySingleton<MediaService>(
-      () => MediaService(mediaStoreChannel: sl<MediaStoreChannel>()),
+      () => MediaService(
+        mediaStoreChannel: sl<MediaStoreChannel>(),
+        pendingStorage: sl<PendingMediaStorage>(),
+      ),
     )
     ..registerLazySingleton<ExportService>(
       () => ExportService(mediaStoreChannel: sl<MediaStoreChannel>()),
@@ -42,6 +47,7 @@ Future<void> setupServiceLocator() async {
         authService: sl<AuthService>(),
         mediaService: sl<MediaService>(),
         draftService: sl<FormDraftService>(),
+        pendingStorage: sl<PendingMediaStorage>(),
       ),
     )
     ..registerFactory<ThankYouBloc>(ThankYouBloc.new)

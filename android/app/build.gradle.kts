@@ -80,4 +80,9 @@ if (file("google-services.json").exists()) {
 
 dependencies {
     implementation("com.google.android.gms:play-services-base:18.5.0")
+    val cameraxVersion = "1.4.2"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
 }

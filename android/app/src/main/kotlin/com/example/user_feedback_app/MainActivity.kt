@@ -1,6 +1,7 @@
 package com.example.user_feedback_app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
@@ -17,6 +18,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val channelName = "com.example.user_feedback_app/media_store"
     private val storagePermCode = 9001
     private val executor = Executors.newSingleThreadExecutor()
+    private val cameraHelper by lazy { CameraCaptureHelper(this, executor) }
 
     private var channel: MethodChannel? = null
     private var pendingCall: MethodCall? = null
@@ -30,6 +32,11 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                 "saveToDownloads" -> handleSaveToDownloads(call, result)
                 "checkPlayServices" -> handleCheckPlayServices(result)
+                "captureCameraImage" -> cameraHelper.startCapture(result)
+                "consumeLostCameraCapture" -> executor.execute {
+                    val path = cameraHelper.consumeLostCapture()
+                    runOnUiThread { result.success(path) }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -82,6 +89,7 @@ class MainActivity : FlutterFragmentActivity() {
         permissions: Array<out String>,
         grantResults: IntArray
     ) {
+        if (cameraHelper.onPermissionResult(requestCode, grantResults)) return
         if (requestCode == storagePermCode) {
             val call = pendingCall
             val result = pendingResult
@@ -103,6 +111,11 @@ class MainActivity : FlutterFragmentActivity() {
             return
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (cameraHelper.onActivityResult(requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun executeSave(call: MethodCall, result: MethodChannel.Result) {

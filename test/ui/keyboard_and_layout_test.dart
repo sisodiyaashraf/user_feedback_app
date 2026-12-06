@@ -110,4 +110,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('typing in title or description does not bounce field vertically', (tester) async {
+    await pumpBugScreenWithKeyboard(tester, size: const Size(411, 891), keyboardHeight: 300);
+    final titleField = find.byType(TextField).first;
+    final descField = find.byType(TextField).last;
+
+    await tester.tap(titleField, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.enterText(titleField, 'A');
+    await tester.pumpAndSettle();
+    final titleStartTop = tester.getTopLeft(titleField).dy;
+
+    for (final text in ['Ab', 'Abc', 'Abcd title text']) {
+      await tester.enterText(titleField, text);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(titleField).dy, titleStartTop);
+    }
+
+    await tester.tap(descField, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    final descStartTop = tester.getTopLeft(descField).dy;
+
+    for (final text in ['Step 1', 'Step 1 open app', 'Step 1 open app and tap']) {
+      await tester.enterText(descField, text);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(descField).dy, descStartTop);
+    }
+  });
 }
